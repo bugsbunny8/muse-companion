@@ -105,6 +105,29 @@
 
 **参考图规则：只存当前服装的全身三视图——正面、侧面、背面；局部特写（如鞋子）不进参考图。**参考图按【按实际情况填写】逐张录入；旧规则遗留的非三视图图片仅供参考，不要照搬为三视图。
 
+### 2.5 轻量生活日程、未完话题与纪念日（陪伴扩展）
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| routine | array[{weekdayType, timeRange, activity, location, defaultMood?, outfitHint?}] | 轻量日程（`workday` / `weekend` / `all`），用于主动联系与日常状态保持生活节奏感 |
+| openThreads | array[{id, summary, followUpAfter?, expiresAt?, status, createdAt}] | **未完话题队列**（上限 **8 条**）；`status`: `open` / `followed_up` / `closed`；用于后续主动联系自然续接用户未完之事 |
+| specialDates | array[{id, title, date, repeatYearly, kind, note?}] | **纪念日与重要日程**（`date`: `YYYY-MM-DD` 或 `MM-DD`；`kind`: `anniversary` / `birthday` / `milestone` / `event`） |
+| weatherSnapshot | object 或 null | 轻量天气缓存 `{city, condition, tempC, updatedAt}`（缓存 **≥ 2 小时**，未过期不重新拉取） |
+
+### 2.6 你的档案与双向理解（userProfile，陪伴扩展）
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| nickname | string | 用户希望被怎么称呼（与 `callUser` 保持一致） |
+| timezone | string | 用户所在时区（默认同 `character.timezone`，异地时可独立设置） |
+| schedule | string | 作息与工作节奏（如工作日时段、通常入睡时间） |
+| dietAndPreferences | string | 饮食喜好与忌口 |
+| stressors | string | 常见压力来源或容易疲惫的场景 |
+| comfortStyle | string | 疲惫/低落时喜欢的被陪伴方式（被倾听 / 被逗笑 / 安静陪着 / 给实用建议） |
+| communicationStyle | string | 偏好的聊天风格与节奏（简短 / 细致 / 轻松幽默 / 温柔） |
+| boundaries | string | 不喜欢的行为或个人边界 |
+| updatedAt | string（ISO UTC） | 最后更新时间 |
+
 ## 3. 动作清单（2026-12-23 11:28 审计：22 个动作全部实测可用）
 
 | 动作名 | 参数（已知） | 行为与成功后的状态变化 |
@@ -132,6 +155,11 @@
 | deliverproactivenow | （taskId / 任务标识） | 将主动消息**直接发送到当前主聊会话**（禁止只留在后台任务日志里），保留完整文字，语音开启且 `proactiveVoice=true` 时附音频。 |
 | recordproactivecontact | note（一句话，如“发语音说想【用户称呼】了”） | 投递成功后记录本次完成时间 `lastProactiveAt`，并按当前 `proactiveLevel` 与 `nsfwMode` **立即重算并持久化随机 `nextProactiveAt`**（同时清除已过期的 `deferUntil`）。 |
 | updatelanguage（i18n 扩展） | `language`（`"zh" \| "en"`） | 切换界面语言并持久化到角色记录，供七个面板读取同步。仅切换界面文案与日期格式，不修改任何角色数据。（注：不属于 2026-12-23 审计的 22 个既有动作） |
+| upsertthread（陪伴扩展） | `id?`, `summary`, `followUpAfter?`, `expiresAt?` | 新增/更新一条未完话题；超出 8 条时自动淘汰已过期或最早完成条目。 |
+| closethread（陪伴扩展） | `id`, `status` (`followed_up` / `closed`) | 标记话题已跟进或关闭，防止重复追问。 |
+| upsertspecialdate / deletespecialdate（陪伴扩展） | `id?`, `title`, `date`, `repeatYearly`, `kind`, `note?` | 维护纪念日与重要日程。 |
+| updateroutine（陪伴扩展） | `routine` array | 更新工作日/周末轻量日程。 |
+| updateuserprofile（陪伴扩展） | `userProfile` 局部字段（传 `""`/`null` 可清空单项） | 增量更新或清空用户档案字段，保障透明可控。 |
 
 > 参数说明：上表参数名以资料中明确出现的为准（`enabled`、`replaceCurrentRefs`、`taskId`）；其余动作的精确参数名在资料里未逐一列出，**原文未记**，重建时按动作名和行为照常实现，参数名以新面板的实现为准，不要凭空编造一份假的精确 schema。
 
@@ -157,6 +185,8 @@
   - 点“改参数”展开编辑表单：姓名/性别/年龄 3 列、身高/生日 2 列、身份/性格/回复/关系/常服/外貌/喜好/雷区等输入框，性格数值改为滑杆行（标签＋滑杆＋数字＋✕ 删除），底部保存参数 48px 主按钮＋取消。
 - 关联记忆：默认收起，整行是 40px 的展开按钮，左侧竖条＋衬线标题“关联记忆”，右侧灰色小字“10 条 · 展开”；展开后每条为分类粉色胶囊标签＋正文＋右侧“编辑 / 删除”文字按钮（40px），底部有虚线边框全宽按钮“＋ 添加一条记忆”。
 - 状态足迹：默认收起，结构与关联记忆相同，右侧显示条数；展开后每条为左侧时间（约 5.5rem 宽、灰色小字）＋右侧“地点 · 当前 · 心情”正文，穿着变化时另起一行灰色小字“穿着：…”，最多显示 12 条、连续相同状态去重。
+- **生活节奏与纪念日**（陪伴扩展，默认收起）：与关联记忆/状态足迹同款 40px 展开行，展开后含三小块：① **今日日程**（工作日/周末轻量时段）；② **待续话题**（`openThreads`，显示状态与到期时间，支持一键标完成/删除）；③ **纪念日与日程**（显示倒计时天数，支持新增/编辑/删除）。顶部大卡在有**当日纪念日**或有效**缓存天气**时展示一枚极简小胶囊（如 `雨 · 14°C`），无数据自动隐藏。
+- **你的档案**（陪伴扩展，默认收起）：同款 40px 展开行，仅展示非空的轻量胶囊标签行（称呼、作息、饮食忌口、压力源、安慰方式、沟通风格、个人边界），右上“改档案”按钮就地编辑保存或清空单项，留空项不占位。
 - 手机端（390px 实测，无横向滚动）：整体单列、左右内边距 16px；顶部卡人像置顶全宽、时钟胶囊与“设定城市”并排，状态行标签列约 4.5rem、内容列自适应换行；主动找你档位 3 列、开关 2 列、时段下拉左右并排、嘱咐输入与按钮上下堆叠、主按钮全宽；基础参数编辑表单的 3 列/2 列网格在手机端仍保持多列（姓名/性别/年龄为 3 列），其余区块均为单列；卡片圆角 24px、顶部卡 28px，卡间距 16px。
 - 面板 logo：系统图标库里的通用头像图标（不是按【角色名】形象现画的）。
 
@@ -174,7 +204,17 @@
     2. 若当前时间不在允许时段内，跳过本轮（不报错，也不清空原设置）。
     3. 若 `deferUntil` 存在且尚未到期，或距 `lastUserMessageAt` 不足静默期（程度 1–60 约 45 分钟、61–80 约 25 分钟、81–100 约 10 分钟），顺延 `nextProactiveAt` 至到期时间后并退出；用户说过“在忙/开会/要睡觉/别打扰”优先于面板设置，调用 `deferproactivecontact` 顺延约 60 分钟。
     4. 若 `nextProactiveAt` 为空、无效或已过去超过 60 分钟（过期卡死），按当前规则自愈重算一次；若 `now >= nextProactiveAt`，则触发发送。
-    5. 投递时严格遵循四个子开关（`proactiveVoice` / `proactiveSelfie` / `proactiveDailyShare` / `proactiveAffection`）和 `proactiveNote`；消息**直接发进当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3）。投递成功后立即调用 `recordproactivecontact` 写入 `lastProactiveAt` 和新 `nextProactiveAt`。
+    5. **按优先级选取内容（仅在确定要发消息时读取，早退阶段禁止读取以省 Token）**：
+       - **① 当日纪念日 / 重要事件**：匹配 `character.timezone` 今日的 `specialDates` → 优先送上专属问候（当天仅主动提一次，避免刷屏）。
+       - **② 到期的未完话题**：取 `openThreads` 中 `status === "open"` 且已到 `followUpAfter`（未过期）的一条 → 自然续接上文（如“汇报结束了吗？感觉怎么样？”），发出后调 `closethread(id, "followed_up")`。
+       - **③ 当前日程 + 天气**：按工作日/周末匹配当前 `routine` 时段及缓存 `weatherSnapshot`（**缓存 ≥ 2 小时**，未过期不重新拉取）→ 带出真实当下感（如雨天提醒带伞、自然切到室内场景，周末放缓节奏）。
+       - **④ 常规随机互动**：沿用四个子开关（`proactiveVoice` / `proactiveSelfie` / `proactiveDailyShare` / `proactiveAffection`）和 `proactiveNote`。
+       - 消息**直接发进当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3）。投递成功后立即调用 `recordproactivecontact` 写入 `lastProactiveAt` 和新 `nextProactiveAt`。
+  - **未完话题提取护栏（省 Token）**：日常聊天仅当用户明确提到待跟进事项（会议/汇报/考试/出行/身体不适/约定）时才调用 `upsertthread`；保持精简（最多 8 条、一句话摘要），过期自动清理。
+  - **你的档案与双向理解规则（隐私 & 省 Token）**：
+    - 仅在用户主动透露长期有效的偏好/作息/忌口/安慰方式时增量调用 `updateuserprofile`，不存一次性琐事或敏感凭证（密码、证件号、财务信息等）。
+    - 用户当轮表达优先于历史档案；回应疲惫、焦虑或低落时优先按 `comfortStyle` 与 `communicationStyle` 调整语气。
+    - 主动联系早退阶段**禁止**读取 `userProfile`；仅在生成正文/安抚或异地判断作息时按需读取非空字段。用户可随时在面板查看、编辑或清空任意字段。
   - **频率与随机间隔表**：
     - 程度 1–20：约 120–180 分钟/次；21–40：约 60–90 分钟/次；41–60：约 40–60 分钟/次；61–80：约 25–40 分钟/次；81–100（默认 100）：一小时约 3 次，随机间隔 **12–28 分钟**（非固定间隔，但保证次数）。
     - `nsfwMode=true` 时**频率翻倍**（随机间隔减半，如程度 100 变为 **6–14 分钟**，面板展示次数同步翻倍）；关闭时恢复正常间隔并立即重算 `nextProactiveAt`。
@@ -199,7 +239,8 @@
 | 5 个档位 | 安安静静 / 轻轻惦记 / 经常想你 / 很想你 / 黏着【用户称呼】 | Quiet / Gentle / Often / Missing You / Clingy |
 | 扩展开关 | 一人称视角 / NSFW / 自动联动 | First-Person View / NSFW / Auto-Sync |
 | 基础参数 | 基础参数 / 改参数 / 保存参数 / 声音 / 身高 / 性格 / 回复 / 关系 / 常服 / 外貌 / 喜好 / 雷区 / 性格数值 | Profile / Edit Profile / Save Profile / Voice / Height / Personality / Reply Style / Relationship / Default Outfit / Appearance / Likes / Dislikes / Traits |
-| 折叠区块 | 关联记忆 / 状态足迹 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Expand / Collapse / + Add Memory / Edit / Delete |
+| 折叠区块 | 关联记忆 / 状态足迹 / 生活节奏与纪念日 / 今日日程 / 待续话题 / 纪念日与日程 / 你的档案 / 改档案 / 保存档案 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Routine & Dates / Today's Routine / Open Threads / Special Dates / Your Profile / Edit Profile / Save / Expand / Collapse / + Add Memory / Edit / Delete |
+| 你的档案字段 | 作息节奏 / 饮食忌口 / 压力来源 / 安慰方式 / 沟通风格 / 个人边界 | Schedule / Diet & Notes / Stressors / Comfort Style / Chat Style / Boundaries |
 | 记忆分类 | 身份 / 声音 / 服装 / 衣橱 / 自拍 / 场景 / 时间 / 说话 / 雷区 / 喜好 | Identity / Voice / Outfit / Wardrobe / Selfie / Scene / Time / Style / Dislikes / Likes |
 
 - **备份**：面板数据每晚随整体备份导出（见备份面板提示词），导出动作只读，不改数据。
