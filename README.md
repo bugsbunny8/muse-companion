@@ -59,6 +59,7 @@ Fish Audio 你直接配好，已有账号和密钥就沿用。需要注册就用
 | [备份](prompts/backup-panel.md) | “帮我把这个角色的照片和衣橱备份到 Google Drive。” |
 | [动态](prompts/moments.md) | “发一条朋友圈动态吧，放今天拍的那几张街景和自拍，不用配文字。” |
 | [用量](prompts/usage-panel.md) | “打开用量面板，看看本周剩余量能不能撑到重置日，顺便手动刷新一下。” |
+| [日记与心愿](prompts/companion-notes.md) | “把周末想去的书店记进心愿清单，睡前帮我留一张晚安笺。” |
 
 <a id="gallery"></a>
 

@@ -59,6 +59,7 @@ Say you tell her, **"Let's go walk by the river tonight — wear that white shir
 | [Backups](prompts/backup-panel.md) | "Back up this character's photos and wardrobe to Google Drive." |
 | [Moments](prompts/moments.md) | "Post a Moments update with today's street shots and selfies — photos only, no caption." |
 | [Usage](prompts/usage-panel.md) | "Open the Usage panel, check if this week's remaining balance lasts until reset, and force-refresh." |
+| [Journal & Wishlist](prompts/companion-notes.md) | "Add that bookstore we wanted to visit to our wishlist, and leave a goodnight note." |
 
 <a id="gallery"></a>
 

@@ -101,7 +101,7 @@
 
 ## 5. 业务规则与边界
 
-- **自动备份**：用户要求自动备份或打开开关时直接设置。使用已授权的 Google Drive 和指定目录，未指定时在已授权范围内按角色名创建或复用专属目录。单次备份只执行一次。定时任务按角色标识复用，默认每天 00:00（【时区】）自动跑一次，定时的任务名 `nightly-【角色名拼音】-backup-drive`；打包前先用只读动作重新导出各面板的最新数据（`getcharacter`、`liststate`、`listoutfits`、`listscenes`、`getstate`、`getpanel`、`liststories`；若已建立动态/用量空间，一并导出 `listmoments`、`getusagestate`），**直接写入** `~/workspace/panel-backups/<slug>.json` 并用脚本校验 JSON 合法（**不要把整份 JSON 打印进对话上下文以节省 token**）；界面设计说明（`ui/DESIGN.md`）仅在界面改动时重写；导出不改面板里的任何数据。
+- **自动备份**：用户要求自动备份或打开开关时直接设置。使用已授权的 Google Drive 和指定目录，未指定时在已授权范围内按角色名创建或复用专属目录。单次备份只执行一次。定时任务按角色标识复用，默认每天 00:00（【时区】）自动跑一次，定时的任务名 `nightly-【角色名拼音】-backup-drive`；打包前先用只读动作重新导出各面板的最新数据（`getcharacter`、`liststate`、`listoutfits`、`listscenes`、`getstate`、`getpanel`、`liststories`；若已建立动态/用量/日记空间，一并导出 `listmoments`、`getusagestate`、`listjournal`；多角色环境下按 `characterId` 分目录存放），**直接写入** `~/workspace/panel-backups/<slug>.json` 并用脚本校验 JSON 合法（**不要把整份 JSON 打印进对话上下文以节省 token**）；界面设计说明（`ui/DESIGN.md`）仅在界面改动时重写；导出不改面板里的任何数据。
 - **保留策略**：默认保留 7 天，本地副本到期标为待清理，每次删除本地文件前先问用户。Drive 上按原有保留设置处理。
 - **备份内容**：仅打包当前角色选定的资料，排除其他项目、密钥和备份目录本身。可选内容包括记忆与核心资料、照片·视频·语音、衣橱与自拍相册、场景与角色面板、当前角色的工作文件；面板数据先导出到 `~/workspace/panel-backups/`（各面板 JSON＋`ui/DESIGN.md`＋`RESTORE.md`），再随整包上传。
 - **备份脚本**：`~/workspace/backups/backup-【角色名拼音】.sh`，打包成 `【角色名拼音】-backup-YYYY-MM-DD.tar.gz`；**脚本必须用 TZ=【时区】 跑，否则日期会被 UTC 带偏、文件名标错日期。**

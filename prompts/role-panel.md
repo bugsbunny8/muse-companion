@@ -209,7 +209,7 @@
     3. 若 `deferUntil` 存在且尚未到期，或距 `lastUserMessageAt` 不足静默期（程度 1–60 约 45 分钟、61–80 约 25 分钟、81–100 约 10 分钟），顺延 `nextProactiveAt` 至到期时间后并退出；用户说过“在忙/开会/要睡觉/别打扰”优先于面板设置，调用 `deferproactivecontact` 顺延约 60 分钟。
     4. 若 `nextProactiveAt` 为空、无效或已过去超过 60 分钟（过期卡死），按当前规则自愈重算一次；若 `now >= nextProactiveAt`，则触发发送。
     5. **生活节奏与主动陪伴闭环（仅确定要触发时读取，早退阶段禁止读取以省 Token）**：
-       - **感知与选材（防重复）**：按优先级 ① 当日纪念日/重要事件（核对 `lastSpecialDateGreeted` 防同日重复）→ ② 到期未完话题（`openThreads` 中 `status === "open"` 且已到 `followUpAfter`）→ ③ 当前工作日/周末 `routine` 时段 + 缓存 `weatherSnapshot`（**≥ 2 小时**，雨/冷/热自然联动室内场景或外搭提示）→ ④ 常规随机互动（四个子开关 + `proactiveNote`）。对比 `lastProactiveNote`，避免连续两次用相同开场或场景。
+       - **感知与选材（防重复）**：按优先级 ① 当日纪念日/重要事件（核对 `lastSpecialDateGreeted` 防同日重复）→ ② 到期未完话题（`openThreads` 中 `status === "open"` 且已到 `followUpAfter`）→ ③ 当前工作日/周末 `routine` 时段 + 缓存 `weatherSnapshot`（**≥ 2 小时**，雨/冷/热自然联动室内场景或外搭提示）→ ④ 常规随机互动（四个子开关 + `proactiveNote`，可顺手轻提 `companion-notes.md` 中的“那年今日 / 上周今天”或未完成小心愿）。对比 `lastProactiveNote`，避免连续两次用相同开场或场景。
        - **轻量状态联动**：若 `routineAutoSync=true` 且已过 `statusOverrideUntil`，按当前日程与天气同步 `updatestatus`（优先复用现有场景和衣橱套装，**不因例行日程反复生图或新建场景**）。
        - **投递**：直发**当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3；`proactiveSelfie=true` 时偶尔附 1 张契合当前场景/穿着的自拍并自动收进相册）；如当天契合且用户允许，可选低频联动 `moments` 发一条动态（**每日最多 1 次**）。
        - **状态回写**：投递成功后调 `recordproactivecontact(note)` 写入 `lastProactiveAt`、`lastProactiveNote`、重算随机 `nextProactiveAt` 并清除过期 `deferUntil`；若触达了未完话题则调 `closethread(id, "followed_up")`；若触达了纪念日则更新 `lastSpecialDateGreeted`。
