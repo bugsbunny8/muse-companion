@@ -57,7 +57,8 @@
      - 右/下：**续航判断状态条**（绿 / 琥珀 / 红 / 灰）：明确结论（如“预计可撑到重置日”“预计偏紧”“预计提前耗尽”“数据不足，无法判断”），附依据简述（近 N 个有效日均消耗、距重置天数、预计总需消耗）。
      - 轻量报错条：刷新失败时显示原因与“保留上次缓存数据”提示。
   3. **中间：按天堆叠柱状图卡片**：
-     - 顶部提供时间范围切换胶囊（**近 7 天 / 本周（默认） / 近 14 天 / 近 30 天**）与类别图例。
+     - 顶部提供时间范围切换胶囊（**近 7 天 / 本周（默认） / 近 14 天 / 近 30 天**）、**上周日均参考线开关**、**导出 CSV** 按钮与类别图例。
+     - **上周日均参考线**：取上一自然周（按 `character.timezone`）内有效日（至少含 1 个非 `null` 消耗；确认 `0` 计入，全 `null` 跳过）计算均值，在图表上画一条浅色水平虚线标注“上周日均：{val}”；若上周无有效数据则隐藏该线（禁止画成 `0` 误导）。口径一致时同步在标题旁显示较上周日均的涨跌百分比。
      - 纵轴为已记录消耗，横轴为日期；每个日期按 `category` 分色堆叠。
      - **缺失值 vs 零视觉区分（强制）**：
        - **确认零消耗（`0`）**：在基线处绘制细小实心零线标记（Tooltip：`0 · 已确认零消耗`）。
@@ -85,6 +86,7 @@
   - 若 `remaining === null`、`resetAt === null`、`validDayCount === 0` 或 `usage` 与 `remaining` 单位口径不一致 → 输出 **“数据不足，无法判断”**。
   - 若 `avgDailyBurn === 0`（已确认历史零消耗）→ 输出 **“当前已确认零消耗，按现状可撑到重置日”**。
   - 若 `remaining >= projectedNeed * 1.15` → **充足（绿）**；`projectedNeed <= remaining < projectedNeed * 1.15` → **偏紧（琥珀）**；`remaining < projectedNeed` → **不足（红，提示预计可撑 `remaining / avgDailyBurn` 天）**。
+  - **CSV 导出（纯前端、零 token 消耗）**：点击“导出 CSV”直接在浏览器生成并下载 `【角色名拼音】-usage-YYYY-MM-DD.csv`（UTF-8 BOM，兼容 Excel 打开中文），列顺序为 `日期,用量类别,消耗,当日产出,单位,来源`。严格保留语义差异：**`null`（缺失值）导出为空单元格 `""`，`0`（确认零消耗）导出为 `0`**；包含逗号/引号/换行的文本按 RFC 4180 转义。
 - **中英文切换（i18n）**：右上角提供紧凑 `中 / EN` 切换胶囊（与手动刷新按钮并排），同步角色面板 `language`（及 `localStorage` 缓存）。主要文案对照：
 
 | 区域 | 中文（`zh`） | 英文（`en`） |
@@ -92,7 +94,7 @@
 | 顶栏与刷新 | 【角色名】的用量 / 最近更新 / 15 分钟内已更新 / 刷新 / 刷新中… / 强制刷新失败，已保留上次数据 | 【Name】's Usage / Last updated / Cached (<15m) / Refresh / Refreshing… / Refresh failed — showing cached data |
 | 顶部额度 | 本周剩余量 / 距本周重置 / 总额度未提供（不从已用量反推） / 数据缺失 | Weekly Remaining / Resets in / Total quota unavailable (not inferred) / Missing |
 | 续航判断 | 预计可撑到重置日 / 预计偏紧 / 预计提前耗尽 / 数据不足，无法判断 / 按历史日均估算 | On track until reset / Tight before reset / Likely to run out early / Insufficient data / Based on historical daily avg |
-| 图表与切换 | 本周 / 近 7 天 / 近 14 天 / 近 30 天 / 已确认零消耗 / 数据缺失（未采集） / 缺失 X 项 | This Week / 7D / 14D / 30D / Confirmed zero / Missing (not collected) / X missing |
+| 图表与切换 | 本周 / 近 7 天 / 近 14 天 / 近 30 天 / 上周日均 / 上周无有效数据 / 较上周日均 / 导出 CSV / 已确认零消耗 / 数据缺失（未采集） / 缺失 X 项 | This Week / 7D / 14D / 30D / Last week avg / No valid data last week / vs last week avg / Export CSV / Confirmed zero / Missing (not collected) / X missing |
 | 下方详情 | 类别占比 / 仅按已记录类别计算 / 当日产出记录 / 未记录 / 无产出 / ＋ 录入/编辑 / 确认删除 | Category Share / Recorded categories only / Daily Outputs / Not recorded / No output / + Add / Edit / Confirm Delete |
 
 ## 6. 已知坑与注意事项
@@ -104,4 +106,4 @@
 
 ## 7. 直接复用指令
 
-> 按 SKILL.md 和本说明建出“【角色名】的用量”（slug：`【角色名拼音】-de-yong-liang`）。数据模型使用【日期、用量类别、消耗、当日产出】四列核心结构并严格区分 `null`（缺失）与 `0`（零消耗）；实现顶部本周剩余量/更新时间/续航判断（禁止从已用量反推总额度）、中间按天堆叠柱状图（点击联动选中日期）、下方所选日期的类别占比与产出记录；实现进入/刷新时 15 分钟缓存自动刷新与右上角手动强制刷新按钮，并支持 `中 / EN` 切换。
+> 按 SKILL.md 和本说明建出“【角色名】的用量”（slug：`【角色名拼音】-de-yong-liang`）。数据模型使用【日期、用量类别、消耗、当日产出】四列核心结构并严格区分 `null`（缺失）与 `0`（零消耗）；实现顶部本周剩余量/更新时间/续航判断（禁止从已用量反推总额度）、中间按天堆叠柱状图（含上周日均参考线与点击联动选中日期）、纯前端导出 CSV（空值与 `0` 分离）、下方所选日期的类别占比与产出记录；实现进入/刷新时 15 分钟缓存自动刷新与右上角手动强制刷新按钮，并支持 `中 / EN` 切换。
