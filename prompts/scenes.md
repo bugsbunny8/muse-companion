@@ -9,14 +9,7 @@
 
 - 面板名称：【角色名】的场景；slug：`【角色名拼音】-de-chang-jing`。
 - 用途：存放【角色名】常去的地方的场景图和描述。拍照时复用同一套背景，保证同一个地方每次看起来都一样；常用的场景自动生成图并保存进来，不用每次都问。
-- 角色设定（所有面板共用，照原样保留）：
-  - 【角色名】：【年龄】岁【性别】，【性格】，【用户称呼】的【身份定位】；对【用户称呼】的称呼为“【角色称呼】”。
-  - 地点：【所在城市】（默认城市）；真实时间跟随所设城市，时区【时区】。
-  - 外貌：【身材数据】；【外貌描述】（脸锁：这几样就是【角色名】本人，发自拍前先对脸）。
-  - 默认服装（常服）：【默认服装】。
-  - 当前服装：【当前服装】。
-  - 说话风格：像正常人一样自然对话，不带图形参数、技术术语；每条回复保留完整文字，启用语音时另附音频。
-  - 声音：【TTS 引擎】【模型】【声线名】，reference_id 【reference_id】。
+- 共用角色设定与命名规则：见 `character-init.md` 第 0、1 节。
 
 ## 2. 数据模型
 
@@ -28,7 +21,8 @@
 | name | string | 场景名，如“【场景名示例】” |
 | category | string | 分类，三选一：家里 / 办公室 / 外出 |
 | description | string | 场景描述（家具、光线、窗外景色，越具体，复用时越像同一个地方） |
-| imageUrl | string | 场景图引用，形如 `./blobs/...`（只存引用，不含图片字节） |
+| imageUrl | string | 场景图引用，形如 `./blobs/...`（只存引用，不含图片字节，原图用于详情弹窗与 Hero 大图） |
+| thumbUrl | string（可选，性能扩展） | 列表用缩略图引用（约 60KB、约原图 1/8 体积，建议 WebP/JPEG）；缺失时回退到 `imageUrl` |
 | image_blob_key | string | （DESIGN.md 记为每行的图片 blob 键；与 imageUrl 指向同一张图） |
 | gen_prompt | string | （DESIGN.md 记为每行的生成提示；原文未记具体内容，不要编） |
 | isFavorite | boolean | 是否收藏 |
@@ -66,7 +60,7 @@
   1. **Hero 区块**（有场景时）：整宽可点按钮，图片 aspect 桌面 16:9、手机 4:5、object-cover、圆角 16px；底部 inset-x-0 渐变 from-black/70 via-black/25 to-transparent、p-5 pt-16；场景名 font-display text-3xl（30px）白色，描述 text-sm（14px）white/85。Hero 选取逻辑：**优先已收藏且有图的场景，其次任意有图的场景**。按当前 7 条数据（唯一收藏为“客厅”），Hero 应为“客厅”。
   2. **计数与新增行**：mt-6 flex 左右两端对齐；左侧小字“共 N 个场景”text-sm、颜色 var(--dim)；右侧“＋ 新增场景”为 rounded-full、bg 酒红 accent、px-5 py-2、字色 `#fff5f2`、font-medium。
   3. **筛选＋搜索行**：mt-4 flex-wrap gap-2；胶囊按钮 全部/收藏/家里/办公室/外出，rounded-full px-4 py-2 text-sm；选中态为酒红底＋浅字，未选中为边框＋面色底＋次要色字；搜索框为同一行 flex-1、min-w-32、rounded-full、边框、面色底、占位文字“搜索场景”。
-  4. **卡片网格**：ul mt-5 grid grid-cols-2 gap-3，sm:grid-cols-3 sm:gap-4，lg:grid-cols-4；卡片 li 为 overflow-hidden、rounded 16px、border、bg surface；上部图片 aspect-[3/4] object-cover（无图时显示“这张图还没生成好 / 点开可以重新生成”占位）；右上角收藏按钮为绝对定位 h-9 w-9（36px）圆形、bg-black/45、白字，♥ 已收藏 / ♡ 未收藏；下部 px-3 py-3：场景名 font-display text-base（16px）单行截断，下方分类 text-xs（12px）金棕色。**排序为收藏优先，再按新建时间倒序。**
+  4. **卡片网格**：ul mt-5 grid grid-cols-2 gap-3，sm:grid-cols-3 sm:gap-4，lg:grid-cols-4；**首屏先显示 24 个，往下滑自动续载下一批 24 个**（`IntersectionObserver` 哨兵 + 兜底按钮）；卡片 li 为 overflow-hidden、rounded 16px、border、bg surface；上部图片 aspect-[3/4] object-cover，列表优先使用约 **60KB** 的 `thumbUrl` 小缩略图（`loading="lazy"`、`decoding="async"`，点开详情弹窗与 Hero 大图仍看原图；无图时显示“这张图还没生成好 / 点开可以重新生成”占位）；右上角收藏按钮为绝对定位 h-9 w-9（36px）圆形、bg-black/45、白字，♥ 已收藏 / ♡ 未收藏；下部 px-3 py-3：场景名 font-display text-base（16px）单行截断，下方分类 text-xs（12px）金棕色。**排序为收藏优先，再按新建时间倒序。**
   5. **提示条**：notice 存在时在网格下方显示，mt-6、rounded 16px、border、面色底、px-4 py-3、text-sm。
   - **空库引导页**（scenes.length===0）：py-16 居中；h1“常去的地方，都存下来”font-display text-3xl；说明文字“卧室、浴室、阳台、办公室……先把这几个常用场景生成图存进来，以后每次拍照都用同一套背景。”max-w-sm、text-sm、leading-6、次要色；主按钮“生成常用场景”rounded-full、酒红底、px-6 py-3；生成中另有小字“常用场景要画一会儿，稍等一下。”
 - 弹窗：
@@ -83,6 +77,19 @@
 - **Hero 与排序**：Hero 优先已收藏且有图的场景，其次任意有图的场景；卡片排序为收藏优先，再按新建时间倒序。
 - **同一地点不同时间版本分开**：见第 2.2 节注意；不要把两张同地点的图合并成一个场景。
 - **初始场景**：卧室、浴室、阳台、办公室、客厅飘窗、咖啡店（建成时）；后按【用户称呼】发的照片把一个场景换成了【场景名示例】。
+- **分批加载与缩略图（性能优化）**：
+  - 打开页面或切换筛选 / 搜索后，**先渲染前 24 个**，滑到底部自动续上（`IntersectionObserver`，`rootMargin: "300px"`），并保留“加载更多 / Load more”兜底按钮；“共【N】个场景”计数、筛选、搜索与收藏置顶排序始终基于**完整数据**。
+  - 列表卡片优先使用约 **60KB** 的 `thumbUrl` 缩略图（约原图 1/8 体积，WebP/JPEG 宽 480–600px、质量 72–80%），配合 `loading="lazy"` 和 `decoding="async"`；旧数据缺失时回退原图 `imageUrl`。新增/重新生成场景图时同步生成缩略图。
+  - **点开详情弹窗与 Hero 大图**时一律加载**原图 `imageUrl`**。
+- **界面语言（中/英文切换）**：计数与新增行右上角（或 Hero 大图右上角毛玻璃胶囊）放置紧凑 `中 / EN` 切换胶囊，同步角色面板 `language`（及 `localStorage` 缓存）。仅切换界面文案与分类显示名，底层分类存储值及场景名/描述原文保持不变。主要文案对照：
+
+| 区域 | 中文（`zh`） | 英文（`en`） |
+|---|---|---|
+| 顶行与筛选 | 共【N】个场景 / ＋ 新增场景 / 全部 / 收藏 / 家里 / 办公室 / 外出 / 搜索场景 | 【N】 scenes / + Add Scene / All / Favorites / Home / Office / Out / Search scenes |
+| 空库与加载 | 常去的地方，都存下来 / 生成常用场景 / 常用场景要画一会儿，稍等一下。 / 正在打开场景册… / 场景册没打开。 / 再试一次 | Save your favorite places / Generate Starter Scenes / Generating starter scenes, please wait… / Loading scenes… / Failed to load scenes. / Retry |
+| 详情弹窗 | 复制场景描述 / 重新生成图 / 编辑 / 删除 / 确认删除 / 不删了 / ♥ 已收藏 / ♡ 收藏 | Copy Prompt / Regenerate Image / Edit / Delete / Confirm Delete / Cancel / ♥ Favorited / ♡ Favorite |
+| 新增/编辑 | 新增场景 / 编辑场景 / 场景名字 / 分类 / 这个地方长什么样 / 或者上传一张现成的图 / 保存并生成场景图 / 保存修改 | Add Scene / Edit Scene / Scene Name / Category / Description / Or upload an existing image / Save & Generate / Save Changes |
+| 分页加载 | 已显示 {shown} / {total} / 正在加载更多… / 加载更多 | Showing {shown} of {total} / Loading more… / Load more |
 
 ## 6. 已知坑与注意事项
 

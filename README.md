@@ -6,7 +6,7 @@
 
 **给你的 Muse 一间衣橱、一本相册，还有一段可以接着讲的故事。**
 
-[复制安装提示词](#install)　 ·　 [看 13 张实机图](#gallery)　 ·　 [在线搜索声线](#voice-search)　 ·　 [下载技能包](https://raw.githubusercontent.com/zkilxx/bawan-muse-companion/main/dist/bawan-muse-companion-skill.zip)　 ·　 [八万的原帖 ↗](https://x.com/0xbawan/status/2135313038857380111)
+[复制安装提示词](#install)　 ·　 [看 13 张实机图](#gallery)　 ·　 [在线搜索声线](#voice-search)　 ·　 [下载技能包](https://raw.githubusercontent.com/zkilxx/bawan-muse-companion/main/dist/bawan-muse-companion-skill.zip)　 ·　 [English](README-en.md)　 ·　 [八万的原帖 ↗](https://x.com/0xbawan/status/2135313038857380111)
 
 <a href="assets/screens/album.jpg"><img src="assets/screens/album.jpg" width="31%" alt="宁园的相册，按日期浏览照片和收藏"></a>
 <a href="assets/screens/wardrobe.jpg"><img src="assets/screens/wardrobe.jpg" width="31%" alt="宁园的衣橱，查看此刻的穿着"></a>
@@ -57,6 +57,8 @@ Fish Audio 你直接配好，已有账号和密钥就沿用。需要注册就用
 | [场景](prompts/scenes.md) | “记住这间客厅，尤其是傍晚窗外的光。” |
 | [故事空间](prompts/story-space.md) | “另开一段故事。那天上海下着雨，我们在书店第一次见面。” |
 | [备份](prompts/backup-panel.md) | “帮我把这个角色的照片和衣橱备份到 Google Drive。” |
+| [动态](prompts/moments.md) | “发一条朋友圈动态吧，放今天拍的那几张街景和自拍，不用配文字。” |
+| [用量](prompts/usage-panel.md) | “打开用量面板，看看本周剩余量能不能撑到重置日，顺便手动刷新一下。” |
 
 <a id="gallery"></a>
 

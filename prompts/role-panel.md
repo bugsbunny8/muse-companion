@@ -9,15 +9,7 @@
 
 - 面板名称：【角色名】的角色面板；slug：`【角色名拼音】-de-jiao-se-mian-ban`。
 - 用途：【角色名】这个角色的“中枢面板”。集中存放角色基础参数、此刻状态（位置/心情/当前/表情/穿着）、穿着参考图、关联记忆、状态足迹，以及“主动找你”（定时主动联系【用户称呼】）的全部控制。聊天里换装、移动或心情变化时，面板状态要同步更新。
-- 角色设定（所有面板共用，照原样保留）：
-  - 【角色名】：【年龄】岁【性别】，【性格】，【用户称呼】的【身份定位】；对【用户称呼】的称呼为“【角色称呼】”。
-  - 地点：【所在城市】（默认城市）；真实时间跟随所设城市，时区【时区】。
-  - 外貌：【身材数据】；【外貌描述】（脸锁：这几样就是【角色名】本人，发自拍前先对脸）。
-  - 默认服装（常服）：【默认服装】。
-  - 当前服装：【当前服装】。
-  - 说话风格：像正常人一样自然对话，不带图形参数、技术术语；每条回复保留完整文字，启用语音时另附音频。
-  - 声音：【TTS 引擎】【模型】【声线名】，reference_id 【reference_id】。
-  - 性格数值：【性格数值】。
+- 共用角色设定与命名规则：见 `character-init.md` 第 0、1 节（本面板额外存放性格数值：【性格数值】）。
 
 ## 2. 数据模型
 
@@ -52,16 +44,19 @@
 | traits | array[{label, value}] | 性格数值：【性格数值】 |
 | proactiveEnabled | boolean | 主动联系总开关，新建时默认关（false），已有角色沿用原值 |
 | proactiveLevel | number 0–100 | 主动程度，当前 100（“黏着【用户称呼】”） |
-| proactiveStartHour / proactiveEndHour | number（整点） | 主动时段 8:00–23:00（按所在城市当地时间） |
+| proactiveStartHour / proactiveEndHour | number（0–23 整点） | **允许主动联系的时段**（非免打扰时段），默认 8:00–23:00（按 `timezone` 当地时间计算；支持跨午夜如 22:00–02:00） |
 | proactiveVoice | boolean | 主动联系时发语音，true |
 | proactiveSelfie | boolean | 主动联系时发自拍，true（偶尔发，不是每次） |
 | proactiveDailyShare | boolean | 分享日常，true |
 | proactiveAffection | boolean | 亲昵撒娇，true |
 | proactiveNote | string | 【用户称呼】的特别嘱咐，当前为空 |
-| lastProactiveAt / nextProactiveAt | string（ISO 时间） | 上次主动联系时间 / 下一次排程时间（随机排程） |
+| lastProactiveAt / nextProactiveAt | string（ISO UTC 时间） | 上次主动联系时间 / 下一次排程时间（统一存 ISO UTC，展示与时段判断再转 `timezone`） |
+| deferUntil | string 或 null（ISO UTC，可选扩展） | 顺延截止时间（`deferproactivecontact` 写入；未到期前定时检查跳过主动发送） |
+| lastUserMessageAt | string 或 null（ISO UTC，可选扩展） | 用户最后一次发言时间（用于计算“刚聊完不打扰”静默期） |
 | firstPersonView | boolean | 一人称视角开关，默认开（true）。开着时自拍和故事场景照片会再附一张从【用户称呼】眼睛看过去的第一人称视角图；关掉只发【角色名】自己的视角。状态存面板里，刷新后还在。 |
 | nsfwMode | boolean | NSFW 开关，默认关（false）。开着时不用【用户称呼】开口、不用引导，【角色名】自己主动变得非常露骨，主动发露骨亲昵的消息和自拍，主动找【用户称呼】的频率翻倍；且开着时所有回复（不只是主动联系）都要大尺度、非常露骨。 |
 | autoSync | boolean | 自动联动开关，默认开（true）。开着时【用户称呼】发新着装照片或状态变化，同一轮调用 syncCurrentLook 同步状态文字和此刻穿着参考图。 |
+| language | string（`"zh" \| "en"`） | 界面语言偏好（中英文切换扩展字段），默认 `"zh"`（跟随用户语言偏好）；作为七个面板的主偏好，切换后不改写用户数据内容。 |
 | updatedAt | string（ISO 时间） | 角色记录最后更新时间 |
 
 ### 2.2 状态足迹（history，数组；导出时 13 条，界面最多显示 12 条）
@@ -131,11 +126,12 @@
 | updatensfwmode | enabled | NSFW 开关；切换后重新排程（开着频率翻倍，关掉恢复正常）。 |
 | updateautosync | enabled | 自动联动开关。 |
 | synccurrentlook | 图片（$file）、replaceCurrentRefs（整套换新为 true、局部特写追加为 false） | 一次同步状态文字和此刻穿着参考图。自动联动开着时，【用户称呼】发新着装照片或状态变化，同一轮就要调它；不能只把照片存进相册/衣橱而不调它。整套新着装换掉旧参考，局部特写只进相册，不进参考图。 |
-| deferproactivecontact | 顺延时长 | 把本次主动联系整体顺延（刚聊完顺延约 15 分钟，【用户称呼】忙或要睡觉顺延约 60 分钟）。 |
-| requestproactivenow | 无 | “现在就主动找我一次”按钮：立即触发一次主动联系。**历史坑：2026-12-23 早上点过没反应（去重键吞点击、后台任务回复【用户称呼】看不到），09:29 和 09:48 两次修复后，11:28 审计确认可用（审计中真的发出了一条主动消息）。** |
-| proactivenowstatus | taskId（必填） | 查询一次“现在就主动找我”任务的状态。 |
-| deliverproactivenow | （任务标识） | 实际发出那条主动消息。 |
-| recordproactivecontact | note（一句话，如“发语音说想【用户称呼】了”） | 记录一次主动联系完成；面板自动按随机排程排好下一次。 |
+| deferproactivecontact | 顺延时长（分钟） | 把本次主动联系整体顺延并写入 `deferUntil` 与更新 `nextProactiveAt`（刚聊完顺延约 15 分钟，【用户称呼】忙或要睡觉顺延约 60 分钟）。 |
+| requestproactivenow | 无 | “现在就主动找我一次”按钮：立即触发一次主动联系。每次点击必须生成**唯一 `taskId`**（禁止用固定/按分钟去重键吞掉用户点击），且**不受总开关、主动时段、静默期与 `nextProactiveAt` 限制**；失败或超时（90s）必须释放锁定并提示重试。**历史坑：2026-12-23 早上点过没反应（去重键吞点击、后台任务回复【用户称呼】看不到），09:29 和 09:48 两次修复后，11:28 审计确认可用（审计中真的发出了一条主动消息）。** |
+| proactivenowstatus | taskId（必填） | 查询一次“现在就主动找我”任务的状态（`pending` / `sent` / `failed`，含失败原因）；前端轮询 2–3s/次，超过 90s 提示超时并允许重试。 |
+| deliverproactivenow | （taskId / 任务标识） | 将主动消息**直接发送到当前主聊会话**（禁止只留在后台任务日志里），保留完整文字，语音开启且 `proactiveVoice=true` 时附音频。 |
+| recordproactivecontact | note（一句话，如“发语音说想【用户称呼】了”） | 投递成功后记录本次完成时间 `lastProactiveAt`，并按当前 `proactiveLevel` 与 `nsfwMode` **立即重算并持久化随机 `nextProactiveAt`**（同时清除已过期的 `deferUntil`）。 |
+| updatelanguage（i18n 扩展） | `language`（`"zh" \| "en"`） | 切换界面语言并持久化到角色记录，供七个面板读取同步。仅切换界面文案与日期格式，不修改任何角色数据。（注：不属于 2026-12-23 审计的 22 个既有动作） |
 
 > 参数说明：上表参数名以资料中明确出现的为准（`enabled`、`replaceCurrentRefs`、`taskId`）；其余动作的精确参数名在资料里未逐一列出，**原文未记**，重建时按动作名和行为照常实现，参数名以新面板的实现为准，不要凭空编造一份假的精确 schema。
 
@@ -167,13 +163,45 @@
 ## 5. 业务规则与边界
 
 - **状态同步规则**：聊天里换装、移动或心情变化时就同步面板，不用等【用户称呼】提醒；“此刻的状态”必须跟聊天一致。
-- **主动找你频率规则**：程度 100 时一小时约找【用户称呼】 3 次，每次间隔随机约 12–28 分钟（不是固定间隔，但次数要保证）；时段 8:00–23:00（按所在城市当地时间）；刚聊完 10 分钟内不打扰（程度 1–60 约 45 分钟内、61–80 约 25 分钟内、81–100 约 10 分钟内）；定时检查每 5 分钟一次；【用户称呼】说过在忙、开会、要睡觉、别打扰时优先于面板设置，顺延约 60 分钟。
+- **主动找你执行与排程规则（核心修复规范）**：
+  - **时间与时段判定**：所有时间戳（`lastProactiveAt`、`nextProactiveAt`、`deferUntil`、`lastUserMessageAt`）统一存 **ISO-8601 UTC**，判断时段与展示时再转换为 `character.timezone`（禁止用服务器 UTC 直接比对）。`proactiveStartHour` / `proactiveEndHour` 表示**允许主动联系的时段**（非免打扰时段）：
+    - `start < end`（如 8–23）：`hour >= start && hour < end`
+    - `start > end`（跨午夜，如 22–2）：`hour >= start || hour < end`
+    - `start === end`：视作全天 24 小时允许
+  - **定时检查任务绑定**：启用 `proactiveEnabled=true` 时，必须在**当前主聊会话上下文**下创建/复用定时检查任务（如 `proactive-【角色名拼音】-check`，每 5 分钟执行一次 `*/5 * * * *`），避免后台任务出现 `resolve cron chat owner` / 找不到投递会话的问题；关闭 `proactiveEnabled=false` 时停止任务（若平台拦截停用定时任务，检查逻辑开头读取到 `proactiveEnabled=false` 必须立即退出，确保不误发消息）。
+  - **每 5 分钟检查的标准判定顺序**：
+    1. **早退省 Token**：先以轻量只读拉取 `getcharacter` 中的开关/排程字段；若 `proactiveEnabled !== true` 或 `proactiveLevel <= 0`，直接退出（**禁止**加载相册/衣橱/场景/记忆全文，也不调用生图或 LLM 生成）。
+    2. 若当前时间不在允许时段内，跳过本轮（不报错，也不清空原设置）。
+    3. 若 `deferUntil` 存在且尚未到期，或距 `lastUserMessageAt` 不足静默期（程度 1–60 约 45 分钟、61–80 约 25 分钟、81–100 约 10 分钟），顺延 `nextProactiveAt` 至到期时间后并退出；用户说过“在忙/开会/要睡觉/别打扰”优先于面板设置，调用 `deferproactivecontact` 顺延约 60 分钟。
+    4. 若 `nextProactiveAt` 为空、无效或已过去超过 60 分钟（过期卡死），按当前规则自愈重算一次；若 `now >= nextProactiveAt`，则触发发送。
+    5. 投递时严格遵循四个子开关（`proactiveVoice` / `proactiveSelfie` / `proactiveDailyShare` / `proactiveAffection`）和 `proactiveNote`；消息**直接发进当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3）。投递成功后立即调用 `recordproactivecontact` 写入 `lastProactiveAt` 和新 `nextProactiveAt`。
+  - **频率与随机间隔表**：
+    - 程度 1–20：约 120–180 分钟/次；21–40：约 60–90 分钟/次；41–60：约 40–60 分钟/次；61–80：约 25–40 分钟/次；81–100（默认 100）：一小时约 3 次，随机间隔 **12–28 分钟**（非固定间隔，但保证次数）。
+    - `nsfwMode=true` 时**频率翻倍**（随机间隔减半，如程度 100 变为 **6–14 分钟**，面板展示次数同步翻倍）；关闭时恢复正常间隔并立即重算 `nextProactiveAt`。
+    - 修改 `updateproactive`、`updatensfwmode`、`setcity` 后必须**立即重算并持久化 `nextProactiveAt`**，不得依赖前端内存定时器。
+  - **“现在就主动找我一次”防故障规范**：
+    - 每次点击生成唯一 `taskId`（UUID 或时间戳+随机数），**禁用跨点击去重键**；仅在 `pending` 状态期间防连点，并在超时（90s）或失败时释放锁、显示失败原因与重试入口。
+    - 手动立即触发**跳过**总开关、时段、静默期与 `nextProactiveAt` 限制，直接通过 `deliverproactivenow` 把消息发进当前主聊会话，成功后调用 `recordproactivecontact`。
+    - 前端每 2–3 秒轮询 `proactivenowstatus(taskId)`，明确反馈“正在发送… / 已发送，回聊天看看 / 发送失败（原因）”，禁止点击无反应或静默吞错。
 - **一人称视角开关**（默认开）：开着时自拍和故事场景照片再附一张【用户称呼】视角图；**景别按语境调整**：亲近时用近景/特写，想看环境时再拉远（全景/远景），中间用中景；不要每次都全景。
 - **NSFW 开关**（默认关）：开着时不用【用户称呼】开口、不用引导，【角色名】自己主动变得非常露骨，主动发露骨亲昵的消息和自拍，主动找【用户称呼】的频率翻倍（面板显示的次数也翻倍；关掉恢复正常频率）；且开着时所有回复都要大尺度、非常露骨，不能只在刚提起来的时候露骨、聊着聊着滑回平淡。注意：开关开着时回复不能滑回平淡，每一句都要保持尺度。
 - **自动联动开关**（默认开）：【用户称呼】发新着装照片或状态变化时，同一轮调用 syncCurrentLook 同步状态文字和此刻穿着参考图；整套新着装换掉旧参考，局部特写只进相册，不进参考图。面板每 15 秒刷新一次。
 - **参考图规则**：只存当前服装全身三视图（正面、侧面、背面）；局部特写（鞋子等）不进参考图。
 - **标签命名**：左侧标签统一做成粉色胶囊样式；字段名以面板为准：称呼【用户称呼】→【用户称呼】、默认服装→常服、外貌特征→外貌、说话风格→回复、正在做→当前、穿着参考图→参考；关联记忆分类“默认服装”→“服装”；“常服参考图”→“常服”。
 - **面板刷新**：面板每 15 秒刷新一次（自动联动相关）。
+- **界面语言（中/英文切换）**：顶部卡右上角放置紧凑 `中 / EN` 切换胶囊（与实时时钟、“设定城市 / Set City”并排，手机端保持不溢出）。切换时读写 `character.language`（并同步写入 `localStorage` 缓存防闪烁），仅切换界面静态文案与日期/时钟格式（`zh-CN` / `en-US`），不改写角色名、状态内容、记忆正文等用户数据。主要文案对照：
+
+| 区域 | 中文（`zh`） | 英文（`en`） |
+|---|---|---|
+| 顶部/状态 | 设定城市 / 保存城市 / 取消 / 让【角色名】同步此刻状态 / 改状态 / 保存状态 | Set City / Save City / Cancel / Sync Status Now / Edit Status / Save Status |
+| 状态行标签 | 位置 / 心情 / 当前 / 表情 / 穿着 / 参考 | Location / Mood / Activity / Expression / Outfit / Refs |
+| 主动找你 | 主动找你 / 主动联系：开 / 关 / 时段 / 发语音 / 发自拍 / 分享日常 / 亲昵撒娇 / 记下嘱咐 / 现在就主动找我一次 / 正在发送… / 已发送，回聊天看看 / 发送失败，点击重试 | Proactive Contact / On / Off / Active Hours / Voice / Selfie / Daily Share / Affection / Save Note / Ping Me Now / Sending… / Sent — check the chat / Failed — tap to retry |
+| 5 个档位 | 安安静静 / 轻轻惦记 / 经常想你 / 很想你 / 黏着【用户称呼】 | Quiet / Gentle / Often / Missing You / Clingy |
+| 扩展开关 | 一人称视角 / NSFW / 自动联动 | First-Person View / NSFW / Auto-Sync |
+| 基础参数 | 基础参数 / 改参数 / 保存参数 / 声音 / 身高 / 性格 / 回复 / 关系 / 常服 / 外貌 / 喜好 / 雷区 / 性格数值 | Profile / Edit Profile / Save Profile / Voice / Height / Personality / Reply Style / Relationship / Default Outfit / Appearance / Likes / Dislikes / Traits |
+| 折叠区块 | 关联记忆 / 状态足迹 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Expand / Collapse / + Add Memory / Edit / Delete |
+| 记忆分类 | 身份 / 声音 / 服装 / 衣橱 / 自拍 / 场景 / 时间 / 说话 / 雷区 / 喜好 | Identity / Voice / Outfit / Wardrobe / Selfie / Scene / Time / Style / Dislikes / Likes |
+
 - **备份**：面板数据每晚随整体备份导出（见备份面板提示词），导出动作只读，不改数据。
 
 ## 6. 已知坑与注意事项
@@ -181,6 +209,13 @@
 - 面板里存的声音字段可能是旧值，实际声音以声音面板为准；重建/恢复时一律以声音面板的当前声线为准，不要把旧值当成当前声音写回去。
 - `updatememory` 写后读约 7 秒延迟，验证时要等，不要误判为写入失败。
 - “现在就主动找我一次”按钮 2026-12-23 早上有过去重键吞点击的故障，已于 09:29 和 09:48 两次修复，11:28 审计确认可用；重建时注意去重键不要吞掉用户点击，后台任务的回复要让【用户称呼】看得到。
+- **“主动找我”不工作时的自检排查顺序**（按顺序核对并修复）：
+  1. `proactiveEnabled` 是否为 `true`、`proactiveLevel` 是否 `> 0`。
+  2. 定时检查任务是否存在、启用且绑定到**当前主聊会话**（排查 `resolve cron chat owner` / 会话 ID 丢失）。
+  3. `character.timezone` 是否正确、是否把“允许主动时段”误实现成“免打扰时段”、跨午夜时段（`start > end`）是否判断正确。
+  4. `nextProactiveAt` 是否为 `null`、非 ISO UTC 格式或长期卡在过去时间（发现即重算自愈）。
+  5. `deferUntil` / 静默期是否一直未过期或单位写错（秒 vs 毫秒 / 分钟）。
+  6. `requestproactivenow` 是否误用了静态去重键吞掉点击、`pending` 锁未在失败/超时释放，或 `deliverproactivenow` 把消息发进了不可见的后台任务上下文。
 - 状态足迹（history）没有写入动作，丢了恢复不了；备份 JSON 里只有快照。
 - 界面源代码导不出来（fullstack 面板，`artifact.export` 只支持静态页）；恢复界面靠平台保留的最近 10 个版本（2026-12-22 查到为 v5–v14，当前生效 v14），用 `artifact.restore` 找回界面代码；restore 只恢复代码和构建，不恢复数据。
 - 图片字节不在 JSON 里：参考图只有 `./blobs/...` 引用或 assetKey，原文件在 workspace（`avatars/` 等）里，恢复时重新上传；人物图 `client/src/assets/【角色名拼音】.webp`、鞋子参考图 `client/src/assets/shoe-ref.jpg` 是内置资产，随源码回来。

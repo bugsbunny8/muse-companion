@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v1.0.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+
+          if [ -z "$TAG" ]; then
+            echo "::error::Release tag cannot be empty."
+            exit 1
+          fi
+
+          PRERELEASE="false"
+          if [ "$INPUT_PRERELEASE" = "true" ] || [[ "$TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Package muse-companion.zip
+        run: |
+          test -f SKILL.md
+          test -f skill.yaml
+          test -d prompts
+
+          rm -f muse-companion.zip
+          zip -r muse-companion.zip SKILL.md skill.yaml prompts -x "*.DS_Store" "__MACOSX/*"
+
+          echo "### Packaged files" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          unzip -l muse-companion.zip >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          SHA256=$(sha256sum muse-companion.zip | awk '{print $1}')
+          echo "### SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${SHA256}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256: ${SHA256}"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" muse-companion.zip --clobber
+          else
+            args=("$RELEASE_TAG" "muse-companion.zip" "--title" "$RELEASE_TAG" "--generate-notes")
+            if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+              args+=("--target" "$TARGET_SHA")
+            fi
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              args+=("--prerelease")
+            fi
+            gh release create "${args[@]}"
+          fi

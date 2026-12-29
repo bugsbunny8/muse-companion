@@ -9,14 +9,7 @@
 
 - 面板名称：【角色名】的备份面板；slug：`【角色名拼音】-de-bei-fen-mian-ban`。
 - 用途：【角色名】全部资料的整体备份控制台。启用自动备份后，默认每天 00:00 把记忆、照片视频、衣橱相册、场景角色面板和当前角色的工作文件 打包成 `【角色名拼音】-backup-YYYY-MM-DD.tar.gz`，上传到 Google Drive【备份文件夹名】文件夹，默认保留期为 7 天。面板显示下次备份倒计时、备份历史、操作记录，并提供立即备份、同步核对、清理、补录等控制。
-- 角色设定（所有面板共用，照原样保留）：
-  - 【角色名】：【年龄】岁【性别】，【性格】，【用户称呼】的【身份定位】；对【用户称呼】的称呼为“【角色称呼】”。
-  - 地点：【所在城市】（默认城市）；真实时间跟随所设城市，时区【时区】。
-  - 外貌：【身材数据】；【外貌描述】（脸锁：这几样就是【角色名】本人，发自拍前先对脸）。
-  - 默认服装（常服）：【默认服装】。
-  - 当前服装：【当前服装】。
-  - 说话风格：像正常人一样自然对话，不带图形参数、技术术语；每条回复保留完整文字，启用语音时另附音频。
-  - 声音：【TTS 引擎】【模型】【声线名】，reference_id 【reference_id】。
+- 共用角色设定与命名规则：见 `character-init.md` 第 0、1 节。
 
 ## 2. 数据模型
 
@@ -108,13 +101,21 @@
 
 ## 5. 业务规则与边界
 
-- **自动备份**：用户要求自动备份或打开开关时直接设置。使用已授权的 Google Drive 和指定目录，未指定时在已授权范围内按角色名创建或复用专属目录。单次备份只执行一次。定时任务按角色标识复用，默认每天 00:00（【时区】）自动跑一次，定时的任务名 `nightly-【角色名拼音】-backup-drive`；打包前先用 7 个只读动作重新导出 7 个面板的最新数据（`getcharacter`、`liststate`、`listoutfits`、`listscenes`、`getstate`、`getpanel`、`liststories`），分别存为 `~/workspace/panel-backups/<slug>.json` 并校验 JSON 合法；界面设计说明（`ui/DESIGN.md`）不常变，不用每晚重写，界面改了再更新；导出不改面板里的任何数据。
+- **自动备份**：用户要求自动备份或打开开关时直接设置。使用已授权的 Google Drive 和指定目录，未指定时在已授权范围内按角色名创建或复用专属目录。单次备份只执行一次。定时任务按角色标识复用，默认每天 00:00（【时区】）自动跑一次，定时的任务名 `nightly-【角色名拼音】-backup-drive`；打包前先用只读动作重新导出各面板的最新数据（`getcharacter`、`liststate`、`listoutfits`、`listscenes`、`getstate`、`getpanel`、`liststories`；若已建立动态/用量空间，一并导出 `listmoments`、`getusagestate`），**直接写入** `~/workspace/panel-backups/<slug>.json` 并用脚本校验 JSON 合法（**不要把整份 JSON 打印进对话上下文以节省 token**）；界面设计说明（`ui/DESIGN.md`）仅在界面改动时重写；导出不改面板里的任何数据。
 - **保留策略**：默认保留 7 天，本地副本到期标为待清理，每次删除本地文件前先问用户。Drive 上按原有保留设置处理。
 - **备份内容**：仅打包当前角色选定的资料，排除其他项目、密钥和备份目录本身。可选内容包括记忆与核心资料、照片·视频·语音、衣橱与自拍相册、场景与角色面板、当前角色的工作文件；面板数据先导出到 `~/workspace/panel-backups/`（各面板 JSON＋`ui/DESIGN.md`＋`RESTORE.md`），再随整包上传。
 - **备份脚本**：`~/workspace/backups/backup-【角色名拼音】.sh`，打包成 `【角色名拼音】-backup-YYYY-MM-DD.tar.gz`；**脚本必须用 TZ=【时区】 跑，否则日期会被 UTC 带偏、文件名标错日期。**
 - **同步核对**：启用自动备份后每天凌晨 1 点左右自动同步核对一次（备份面板的自动同步任务）。
 - **恢复路径**：面板 UI 源代码导不出来（fullstack 面板，`artifact.export` 只支持静态页）；恢复界面靠平台保留的最近 10 个版本，用 `artifact.restore` 找回界面代码；restore 只恢复代码和构建，不恢复数据；数据按 RESTORE.md 从同目录 JSON 逐条导回（备份面板的 events 没有写入动作，恢复不了）。
 - **暂停与改时间是坏的**：见第 3 节和第 6 节；设置后读回实际计划时间和任务状态。
+- **界面语言（中/英文切换）**：吸顶顶栏右侧（紧邻“自动备份开启 / Auto Backup On”状态胶囊）放置紧凑 `中 / EN` 切换胶囊，同步角色面板 `language`（及 `localStorage` 缓存）。仅切换界面文案、状态标签、倒计时与日期/时间格式（`zh-CN` / `en-US`），不改写文件名、Drive 文件夹名、备份记录备注或操作记录正文。主要文案对照：
+
+| 区域 | 中文（`zh`） | 英文（`en`） |
+|---|---|---|
+| 顶栏与状态卡 | 【角色名】的备份 / 自动备份开启 / 已暂停 / 最近一份已存好 / 下次自动备份 / 立即备份一次 / 备份进行中… / 同步核对 / 核对中… | 【Name】's Backups / Auto Backup On / Paused / Latest backup saved / Next Auto Backup / Back Up Now / Backing up… / Sync & Verify / Syncing… |
+| 概况与控制 | 保留的备份 / 备份总大小 / 保留策略 / 控制备份 / 每晚自动备份 / 每天备份时间 / 保留天数 / 保存设置 / 每份备份包含 | Backups Kept / Total Size / Retention / Backup Controls / Nightly Auto Backup / Daily Time / Retention Days / Save Settings / Included in each backup |
+| 5 类包含项 | 记忆与核心资料 / 照片·视频·语音 / 衣橱与自拍相册 / 场景与角色面板 / 当前角色的工作文件 | Memories & Core / Photos, Video & Voice / Wardrobe & Album / Scenes & Profile / Workspace Files |
+| 操作记录与历史 | 操作记录 / 备份历史 / + 补录一条 / 已备份 / 大小 / 触发方式 / 手动触发 / 自动 / 本地副本 / 完成时间 / 在 Drive 打开 / 改备注 / 清理这份 / 删记录 | Activity Log / Backup History / + Add Record / Backed Up / Size / Trigger / Manual / Auto / Local Copy / Completed / Open in Drive / Edit Note / Clean Up / Delete Record |
 
 ## 6. 已知坑与注意事项（重点）
 

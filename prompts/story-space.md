@@ -9,14 +9,7 @@
 
 - 面板名称：【角色名】的故事空间；slug：`【角色名拼音】-de-gu-shi-kong-jian`。
 - 用途：新建预设旁聊故事支线。把想跟【角色名】发生的故事先写好预设（名字、地点、时间、穿着、氛围、故事设定、开场白、偏好、标签、状态），点“开启这条支线”，就在新旁聊里进入那个场景，【角色名】发出开场白。
-- 角色设定（所有面板共用，照原样保留）：
-  - 【角色名】：【年龄】岁【性别】，【性格】，【用户称呼】的【身份定位】；对【用户称呼】的称呼为“【角色称呼】”。
-  - 地点：【所在城市】（默认城市）；真实时间跟随所设城市，时区【时区】。
-  - 外貌：【身材数据】；【外貌描述】（脸锁：这几样就是【角色名】本人，发自拍前先对脸）。
-  - 默认服装（常服）：【默认服装】。
-  - 当前服装：【当前服装】。
-  - 说话风格：像正常人一样自然对话，不带图形参数、技术术语；每条回复保留完整文字，启用语音时另附音频。
-  - 声音：【TTS 引擎】【模型】【声线名】，reference_id 【reference_id】。
+- 共用角色设定与命名规则：见 `character-init.md` 第 0、1 节。
 
 ## 2. 数据模型
 
@@ -99,6 +92,15 @@
 - **开启条件**：用户点击开启或明确要开始新故事时调用 `launchstory`。续聊用已有会话，重试先核对开启记录。安装和语音操作只使用已有会话。
 - **开启后记回**：开启一条支线后记回次数/时间/旁聊标题（开过 N 次 · 上次 M/D HH:MM · 旁聊「…」）。
 - **灵感模板**：6 条见第 2.2 节，点选后填入新建表单，【用户称呼】可改。
+- **界面语言（中/英文切换）**：顶部人物图卡标题行右上角放置紧凑 `中 / EN` 切换胶囊，同步角色面板 `language`（及 `localStorage` 缓存）。仅切换界面文案、灵感模板标签、状态显示名与日期格式；**底层状态枚举（`draft`/`ready`/`ongoing`/`paused`/`done`）及筛选顺序、用户已写的支线内容保持不变**。主要文案对照：
+
+| 区域 | 中文（`zh`） | 英文（`en`） |
+|---|---|---|
+| 顶部卡与按钮 | 故事空间 / 新建一条支线 / 让【角色名】帮我想一条 / 灵感 / 说一句你想要的故事 / 拟一条 / 【角色名】在想… | Story Space / New Story / Pitch an Idea / Ideas / Describe the story you want / Draft / 【Name】 is thinking… |
+| 6 条灵感模板 | 办公室加班夜 / 阳台看风景 / 雨天居家 / 出差的酒店夜 / 约会回来之后 / 周末清晨 | Late Night at the Office / Balcony View / Rainy Day at Home / Hotel Night Away / After the Date / Weekend Morning |
+| 搜索与状态枚举 | 搜支线名字、地点、标签… / 全部 / 待开启(`ready`) / 进行中(`ongoing`) / 草稿(`draft`) / 暂停(`paused`) / 已完结(`done`) | Search title, place, tags… / All / Ready / Ongoing / Draft / Paused / Done |
+| 卡片与表单 | 开启这条支线 / 正在开启… / 展开 / 收起 / 编辑 / 复制一条 / 复制开场白 / 删除 / 确认删除这条预设 / 先留着 / 地点 / 时间 / 穿着 / 氛围 / 故事设定 / 开场白 / 偏好 / 标签 / 状态 / 存好这条支线 / 保存修改 / 取消 | Launch Story / Launching… / Expand / Collapse / Edit / Duplicate / Copy Opening / Delete / Confirm Delete / Keep / Place / Time / Outfit / Mood / Setting / Opening / Preferences / Tags / Status / Save Story / Save Changes / Cancel |
+| 空态 | 第一条支线，等你来写 / 还没有支线，先建一条吧 | Your first story starts here / No stories yet — create one |
 
 ## 6. 已知坑与注意事项
 

@@ -9,14 +9,7 @@
 
 - 面板名称：【角色名】的声音；slug：`【角色名拼音】-de-sheng-yin`。
 - 用途：收录【角色名】试过的全部声线，试听、试用、定为【角色名】的声音；试听台可写文本、加情绪标签、用选中声线真调 Fish Audio s3-pro-free 生成语音；参数页可调 API 全部参数、看请求体、复制 curl、存参数预设、去声线库搜新声线、回放和下载生成记录。
-- 角色设定（所有面板共用，照原样保留）：
-  - 【角色名】：【年龄】岁【性别】，【性格】，【用户称呼】的【身份定位】；对【用户称呼】的称呼为“【角色称呼】”。
-  - 地点：【所在城市】（默认城市）；真实时间跟随所设城市，时区【时区】。
-  - 外貌：【身材数据】；【外貌描述】（脸锁：这几样就是【角色名】本人，发自拍前先对脸）。
-  - 默认服装（常服）：【默认服装】。
-  - 当前服装：【当前服装】。
-  - 说话风格：像正常人一样自然对话，不带图形参数、技术术语；每条回复保留完整文字，启用语音时另附音频。
-  - 声音：【TTS 引擎】【模型】【声线名】，reference_id 【reference_id】。
+- 共用角色设定与命名规则：见 `character-init.md` 第 0、1 节。
 
 ## 2. 数据模型
 
@@ -54,7 +47,7 @@
 |---|---|---|
 | clips | array | 生成记录；导出时 0 条。生成后每条含播放、声线名＋模型＋时间、文本、状态（生成中 / HTTP 状态·时长·大小·格式 / 失败原因）、“下载这段音频”链接与删除按钮。 |
 | presets | array | 参数预设；导出时 0 条。每条含名字、参数快照、声线与文本，可套用、删除。 |
-| settingsJson | string 或 null | 参数设置 JSON；导出时为 null。**坑：2026-12-23 审计时它从 null 变成了 `"{}"`，语义等价（都是空设置），重建时不要把 `"{}"` 当成用户改过参数。** |
+| settingsJson | string 或 null | 参数设置 JSON；导出时为 null。**坑：2026-12-23 审计时它从 null 变成了 `"{}"`，语义等价（都是空设置），重建时不要把 `"{}"` 当成用户改过参数。**（支持可选扩展字段 `language`: `"zh" \| "en"` 用于记录界面语言偏好） |
 
 ### 2.4 内置试听音频
 
@@ -110,6 +103,16 @@
 - **免费模式**：试听和聊天共用 POST https://api.fish.audio/v1/tts。每次发送前确保最终请求头为 `model: s3-pro-free`，仅在请求头设置模型，省略 latency。免费模式锁定此值，覆盖旧预设、恢复默认和“全部发送”的冲突参数。无法保证免费时暂停请求，按配置文件的故障表处理。公平使用限制以 Fish 官方为准。
 - **回复**：主聊和已开启的故事都先发完整文字，保留链接、代码、数字与排版。开启语音后额外附上音频。只分段处理朗读副本，每段最多 300 字；语音失败仍保留全文。更新旧版时一并替换省略正文的旧指令。
 - **切换声线**：把选定的 reference_id 写入角色和声音面板，读回一致后标记成功。语音始终在原会话内发送，沿用原来的语音开关。
+- **界面语言（中/英文切换）**：顶部头区右上角放置紧凑 `中 / EN` 切换胶囊（玫瑰系浅粉底），读取角色面板的 `language`（及 `settingsJson.language` / `localStorage` 缓存），切换不改变声线列表、描述原文、试听文本或 `reference_id`。主要文案对照：
+
+| 区域 | 中文（`zh`） | 英文（`en`） |
+|---|---|---|
+| 状态与标签页 | 待连接 / 已连接 / 语音已开启 / 试听台 / 声线 / 参数 | Disconnected / Connected / Voice On / Studio / Voices / Settings |
+| 试听台 | 换个声线试用 / 想让【角色名】说的话 / 用「【声线名】」生成语音 / 正在生成，稍等一下下… / 看这次实际发出的请求体 / 生成记录 / 下载这段音频 | Try Another Voice / Text to Speak / Generate with "【Voice】" / Generating… / View Request Payload / History / Download Audio |
+| 12 个情绪标签 | 温暖 / 温柔 / 耳边低语 / 轻声 / 笑出声 / 轻笑 / 兴奋 / 平静 / 叹气 / 难过 / 惊讶 / 生气 | Warm / Gentle / Whisper / Soft / Laugh / Chuckle / Excited / Calm / Sigh / Sad / Surprised / Angry |
+| 声线页 | 刚试过的声线 / 试用 / 正在试用 / 定为【角色名】的声音 / 去 Fish 声线库找新的 / 搜索 / 加进我的声线 / 已在列表里 / 知道 reference_id？直接加 / 添加 | Recent Voices / Preview / Previewing / Set as 【Name】's Voice / Browse Fish Library / Search / Add to My Voices / Added / Have a reference_id? Add directly / Add |
+| 参数页 | API 参数调试 / ↺ 恢复默认 / 常用参数 / 高级参数（一般不用动） / 表现力进阶 / 输出进阶 / 分段与高级 / 我的参数预设 / 保存当前参数 / 套用 / API 小抄 / 当前参数的 curl 命令 / 复制 | API Parameters / ↺ Reset / Basic / Advanced (Optional) / Expressiveness / Output / Chunking & More / Presets / Save Preset / Apply / API Cheat Sheet / curl Command / Copy |
+| 保存与加载 | 设置会自动保存 / 保存中… / 设置已保存 ✓ / 正在打开【角色名】的声音… / 重新打开 | Auto-saved / Saving… / Saved ✓ / Loading 【Name】's Voice… / Retry |
 
 ## 6. 已知坑与注意事项
 
