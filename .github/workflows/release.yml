@@ -53,6 +53,22 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
 
+      - name: Verify skill.yaml version matches release tag
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          EXPECTED_VER="${RELEASE_TAG#v}"
+          ACTUAL_VER=$(python3 -c "import yaml; print(yaml.safe_load(open('skill.yaml', encoding='utf-8')).get('version', ''))")
+          if [ -z "$ACTUAL_VER" ]; then
+            echo "::error::skill.yaml is missing the 'version' field."
+            exit 1
+          fi
+          if [ "$EXPECTED_VER" != "$ACTUAL_VER" ]; then
+            echo "::error::Version mismatch: release tag is '${RELEASE_TAG}' (expects '${EXPECTED_VER}'), but skill.yaml has '${ACTUAL_VER}'."
+            exit 1
+          fi
+          echo "Version check passed: ${ACTUAL_VER}"
+
       - name: Package muse-companion.zip
         run: |
           test -f SKILL.md

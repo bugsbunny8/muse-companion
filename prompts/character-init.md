@@ -207,6 +207,13 @@
   4. 相册/场景/衣橱/动态列表缩略图（约 60KB `thumbUrl`）覆盖情况（缺失项标注可后台补生）。
   5. 最近一次成功备份时间与下次计划时间（仅启用备份时）。
   6. 面板 `language`（`zh`/`en`）与已建空间列表完整性。
-- **版本迁移 / 增量升级协议**：
-  - 每次升级前先只读对比当前数据结构与新规范，**只补缺字段与新默认开关**（如 `language`、`thumbUrl`、`deferUntil`、`openThreads`、`userProfile`、`routineAutoSync`），**严禁覆盖或清空已有用户数据、开关状态、照片、记忆与历史记录**。
-  - 在角色记录维护轻量 `schemaVersion`（按变更递增），迁移完成后记录已完成版本与补齐项清单，失败项可独立重试。
+- **版本检查、升级与增量迁移协议**：
+  - **检查更新（仅用户主动询问时触发，日常聊天不查以省 Token）**：读取本地 `skill.yaml` 的 `version` / `schema_version`，请求 `https://api.github.com/repos/bugsbunny8/muse-companion/releases/latest` 对比 `tag_name`（去前缀 `v`）；已最新直接回复，有新版简列变更并**经用户确认后**再下载覆盖技能包（保留旧包副本便于回滚）。
+  - **增量升级原则**：升级前先快照关键数据；只读对比当前数据结构与新 `schema_version`，**只补缺字段与新默认开关，严禁覆盖或清空已有用户数据、开关、照片、记忆与历史记录**。升级后执行上方 6 项一键体检，失败项可独立重试。
+  - **迁移映射表**：
+
+| 迁移 | 仅补缺项（不动已有值） |
+|---|---|
+| `schema 1 → 2`（原 7 空间旧版 → 当前 10 空间版） | 补 `characterId`、`schemaVersion: 2`、`language`（默认 `zh`）、`deferUntil`、`lastUserMessageAt`、`routineAutoSync`、`openThreads`、`specialDates`、`userProfile`、`quietModeUntil`；相册/场景/衣橱支持可选 `thumbUrl` 与 `linkedIds`；排查修复主动联系定时任务绑定与 `requestproactivenow` 去重键；按需新增 `动态` / `用量` / `日记与心愿` 空间（旧空间不动） |
+
+  - **回滚**：若新技能包导致异常，还原旧版 `SKILL.md` / `skill.yaml` / `prompts/` 目录即可，用户业务数据与新增可选字段保持兼容不丢失。
