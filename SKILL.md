@@ -1,71 +1,48 @@
 # 八万 Muse 伴侣
 
-## 先看已有资料，直接动手
+## 核心流程与边界
 
-安装、升级和中断续装先读 `prompts/character-init.md`。日常聊天按当前请求处理，换一句称呼、换衣或打开语音，只更新相关设置。
+- **安装 / 升级 / 续装**：按需读 `prompts/character-init.md`（已有角色迁移再读 `prompts/migration-existing.md`）。先并行盘点现有资料、面板与已完成步骤；优先采用用户当轮要求，其次沿用已有资料，最后用模板默认值。
+- **新建**：按 A-1 在当前聊天发一张文字「角色基本资料」表单（预填已知项，一次填完）；参考图单独接收。名字/参考图一到立刻同步 Muse 本人显示名/形象/头像并读回。
+- **已有角色**：默认关联保留原资料、开关、标识与历史；升级只做增量补缺（`schemaVersion`），仅在用户要求“打开角色资料表/重新填表”时重发预填表单。
+- **授权与安全**：语音回复、主动联系、云端备份沿用已有开关（新建等用户启用或明确指令）；本人验证/必要授权只提示一次；删除本地文件前必先询问。
 
-- 先读取当前 Muse、角色、面板和已完成步骤。优先采用用户刚说的要求，其次沿用已有资料，最后使用模板默认值。已给过的答案、能从面板查到的资料和技术参数都由你自己处理。遇到能修好的问题，先修再试，接着做余下的事。
-- **新建**。按角色初始化第 A-1 步，在当前聊天里发一张「角色基本资料」表单。所有文字项放在同一张表里，预填已知资料，用户填一次、提交一次。收到后直接应用，留空项以后随聊天补充。参考图单独接收。名字或参考图一到就按第 0.1 节同步 Muse 本人资料并读回。
-- **已有角色**。默认关联当前角色，保留原资料、开关、空间标识和历史。明确要求修改时直接改指定项。只有多个角色或多张身份图无法区分时，才请用户选一个。升级时补齐缺项，沿用原来的附加规则选择。已有角色仅在用户要求“打开角色资料表”或“重新填表”时展示同一张表，预填现值，只更新改动项。
-- **安装之外的选择**。语音回复、主动联系和云端备份沿用已有开关，新建时等用户提出或打开对应开关再启用。已有明确要求就直接执行。本人验证、必要的账户授权只提示一次，等待期间继续其余工作。每次删除本地文件前先问用户。
+## 语音（Fish Audio）
 
-## 自动配置 Fish Audio
+收到自动配置/接入 Fish/开启语音指令时，按需读 `prompts/fish-audio-setup-prompt.md`（可与建角色并行）。复用有效连接，只用免费模型 `s3-pro-free`。**每条回复先发完整文字到原会话，开启语音再附 MP3**（新会话仅用于用户主动开启的故事支线）。
 
-收到含自动配置的安装指令、接入 Fish 或开启语音的要求，直接按 `prompts/fish-audio-setup-prompt.md` 执行，可与角色设置同时进行。复用有效连接，按需用 Muse 邮箱注册、验证、创建密钥、存入保险库、绑定并试听。只用免费模型 `s3-pro-free`。用户选择只用文字或跳过时按其意愿处理。
+## 渐进式首装与十个空间
 
-语音是原会话里的附件。安装、更新、试听、切换声线和重试都沿用当前会话。每条回复保留完整文字，语音开启后再附音频。创建新会话的操作只属于用户主动开启的故事支线。
+默认先建**核心 3 个**（角色面板、声音、相册），其余 7 个按需/分批补充（要求“一次全建”时全建）。侧栏三分组、i18n（`中 / EN`）、24 项懒加载与约 60KB 缩略图规范见 `prompts/style-guide.md` §1.10–1.12；数据按 `characterId` 隔离。
 
-## 按顺序建十个面板
+| 组 | 空间 | 提示词 |
+|---|---|---|
+| 日常陪伴 | 角色面板（核心） | `prompts/role-panel.md` |
+| 日常陪伴 | 动态（≤10图朋友圈） | `prompts/moments.md` |
+| 日常陪伴 | 日记与心愿 | `prompts/companion-notes.md` |
+| 形象与世界 | 相册（核心） | `prompts/album.md` |
+| 形象与世界 | 衣橱 | `prompts/wardrobe.md` |
+| 形象与世界 | 场景 | `prompts/scenes.md` |
+| 形象与世界 | 故事空间 | `prompts/story-space.md` |
+| 声音与系统 | 声音（核心） | `prompts/voice.md` |
+| 声音与系统 | 用量（15m 缓存、不反推总量） | `prompts/usage-panel.md` |
+| 声音与系统 | 备份 | `prompts/backup-panel.md` |
 
-按初始化第 0 节命名，用 `prompts/style-guide.md` 统一样式。十个面板均支持界面**中英文切换**（`中 / EN`，默认中文或跟随用户语言偏好，仅切换界面文案与日期格式，保留用户动态内容原文，详见 `prompts/style-guide.md` 第 1.10 节与各面板说明），并按 `characterId` 隔离存储。照片/列表较多的面板（相册、场景、衣橱、动态、日记）首屏先显示 24 个、下滑自动续载，图片列表用约 60KB 小缩略图（约原图 1/8），点开详情仍看原图（见第 1.11 节）。已有面板直接复用，数据按原标识增量升级（见 `character-init.md` 第 6 节）。新建按 A-4 设默认值。
+## 附加规则（仅首次/显式询问时触发）
 
-1. 角色面板照 `prompts/role-panel.md` 建，写入已知设定、当前状态、生活节奏/待续话题/纪念日与你的档案。
-2. 声音照 `prompts/voice.md` 建，关联角色声线与连接器，复用本轮试听结果。
-3. 衣橱照 `prompts/wardrobe.md` 建，收录已有的常服和当前穿着，同一套只存一次。
-4. 相册照 `prompts/album.md` 建，保留收藏和回收站状态，新照片自动收录。
-5. 场景照 `prompts/scenes.md` 建，先收录已有地点，聊天中随用随补。
-6. 故事空间照 `prompts/story-space.md` 建，保留原有故事。用户点“开启这条支线”或明确要求开始新故事时才打开故事旁聊。
-7. 备份照 `prompts/backup-panel.md` 建。已启用时用原设置，首次启用按用户选择的范围执行，目录和时间可用默认值。
-8. 动态照 `prompts/moments.md` 建（类微信朋友圈图文/纯图动态，单条最多 10 张照片，支持文字/图片评论、点赞与表情回应、日期精确到天与多种排序）。
-9. 用量照 `prompts/usage-panel.md` 建（按【日期、用量类别、消耗、当日产出】统计，顶部剩余量/续航预测不反推总额度，区分缺失值与零，按天堆叠柱状图 + 15 分钟缓存自动刷新与右上角手动强制刷新）。
-10. 日记与心愿照 `prompts/companion-notes.md` 建（私密日记/晚安笺、小心愿清单、那年今日/上周今天回看与非数值相处回顾）。
+完工问候后附 4 选项（已有选择直接沿用）：`1. 同意，直接套用规则模板` / `2. 先看完整模板再决定` / `3. 只选其中几条` / `4. 跳过，保留现在的设置`。仅选 1/2/3 时读 `prompts/owner-rules.md`；个人设定、现有开关、省额/安静/当日锁定模式优先。
 
-## 选择附加规则
+## 省 Token 与提速规则
 
-首次安装时，若用户已经选择就直接执行。其余情况在完工问候后附上四个选项，支持按钮、数字和自然语言。记录展示和选择结果，用户随时可以再改。升级、续装或日常聊天沿用已有结果。
+- **按需懒加载**：日常聊天不读 `prompts/*.md`、`demo/`、`README*.md`；建/改哪个面板只读对应 1 份 + `style-guide.md` §1（同轮建多面板只读 1 次 `style-guide.md`）；涉日程/待续话题/纪念日/你的档案/安静模式才读 `prompts/companion-loop.md`。
+- **并行与免重读**：盘点、体检、导出时并行调只读动作；普通写入直接信返回值，仅异步延迟项（`updatememory` ~7s、`togglefavorite`）做读回。
+- **早退与复用**：5m 主动联系检查先判开关/时段/`deferUntil`/`nextProactiveAt`，未到点立刻退出；复用天气（≥2h）、用量（15m）、60KB 缩略图、单次 Fish 试听音频与已有场景图，安装期不造假示例数据。
+- **落盘 & 精简**：导出 JSON 和长日志写盘校验，不贴进上下文；`memories` 高密度去重；语音仅做一份朗读副本。
 
-> 要用「主人的规则」吗？模板包含称呼、说话习惯、成人内容和面板设置。你的个人设定与开关优先。
->
-> 1. 同意，直接套用规则模板
-> 2. 先看完整模板再决定
-> 3. 只选其中几条
-> 4. 跳过，保留现在的设置
+## 问候与连接器
 
-- 选 1 或答“同意”“直接套用”“全部套用”“用”时，当轮读取 `prompts/owner-rules.md`，按角色表替换占位符并应用全部适用条目，直接给出结果，省去预览和逐条确认。已有同一条规则就更新，重复选择也只留一份。
-- 选 2 只展示模板，随后给出直接套用、挑选或跳过。选 3 列出编号，按用户选定的范围应用。选 4 或说“不用”就保留原设置。按整句意图判断，先识别否定和限制。未选择时保持原状。
-- 模板只填写适用的规则，个人设定、已有开关和各功能权限优先。空缺项以后随聊天补充。
-- 身份和称呼写入角色面板，语音偏好写入声音面板，其余按模板分类应用。核对后简短回复一次。
+就绪后用用户称呼打招呼（开语音附音频），可用时发一张笑脸近照并入相册；主动联系异常按 `prompts/role-panel.md` §5–§6 排查。
 
-## 省 Token 运行原则
-
-- **按需读文件**：日常聊天不加载 `prompts/*.md`；新建/修改哪个面板只读对应 1 份 + `prompts/style-guide.md` 第 1 节（通用样式）；仅在配置/排障语音时读 `fish-audio-setup-prompt.md`，用户选附加规则 1/2/3 时才读 `owner-rules.md`。
-- **最小范围读写**：换装、改状态、收照片直接调用对应动作，禁止顺手拉取全部面板状态；仅在初始化盘点、整包备份或跨面板排障时全量读取。
-- **定时检查早退**：5 分钟主动联系检查先读取轻量开关/时段/`deferUntil`/`nextProactiveAt`，未到时间或处于静默期立即退出，不加载相册、衣橱、场景、记忆全文，不触发模型生成或生图。
-- **媒体与输出节流**：列表核对优先看约 60KB 缩略图或元数据，仅脸锁/成片质检/看详情时读原图；导出 JSON、长日志直接落盘校验，不整段贴回对话；已验证一致的字段不再反复全量读回。
-- **记忆高密度**：`memories` 只存精炼事实，同主题更新旧条而非重复追加；语音仅对朗读副本做一次口语化处理。
-
-## 自查和问候
-
-按初始化 A-3、A-5 或 B-4 自动核对。记录已完成步骤和待办。安装检查以读取实际状态为主，保持用户原来的服装、声线和开关，故事列表只读。照片归档、换装、主动联系（异常时按 `prompts/role-panel.md` 第 5、6 节核对主聊会话定时任务绑定、允许时段/时区、`nextProactiveAt` 与 `requestproactivenow` 去重键）和故事开场在用户实际使用时顺手核对。能自行解决的错误修复后单独复测。
-
-基本资料和面板就绪就用用户喜欢的称呼打招呼，告诉对方可以怎么玩。已启用语音时附当前声线的音频。参考图和拍照功能可用时按 [Persona Photo and Video Sets](~/workspace/custom-skills/persona_photo_video_sets/SKILL.md) 发一张笑脸近照，核对形象后收进相册。形象有偏差时先核对角色标识，复用原图重试。可选功能稍后接续，只提确实需要用户处理的那一步。
-
-## 可用连接器
-
-- [Fish Audio](~/workspace/custom-connectors/custom.fish-audio/CONNECTOR.md) for registering the account, holding the API key and generating voice with s3-pro-free.
-
-- [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md) for storing the nightly backup in the folder the user names.
-
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+- [Fish Audio](~/workspace/custom-connectors/custom.fish-audio/CONNECTOR.md)（注册、密钥入保险库、`s3-pro-free`）
+- [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md)（每晚备份）
+- 其他连接器/技能用 `muse.connector_search`、`muse.skill_search` 或 [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md)。

@@ -1,7 +1,5 @@
 # 【角色名】的角色面板 — 复用提示词
 
-> 命名规则：空间名 = 【角色名】的【面板类型】，slug = 【角色名拼音】-de-【面板类型拼音】；Muse 按角色初始化第 1 节自动填写【占位符】，缺项暂时隐藏，先建好面板。已有面板按原标识更新。
-
 > 资料来源：`~/workspace/panel-backups/【角色名拼音】-de-jiao-se-mian-ban.json`（2026-12-22 23:59 导出）、同目录 `ui/DESIGN.md`、RESTORE.md、`~/MEMORY.md`、`~/memory/topics/【角色名拼音】.md`，以及 2026-12-23 11:28 七面板全量审计结论。
 > 数据快照日期：导出为 2026-12-22 23:59；2026-12-23 新增的开关与规则在正文里单独标出“2026-12-23 新增/更新”，其余以导出为准。
 
@@ -56,7 +54,7 @@
 | firstPersonView | boolean | 一人称视角开关，默认开（true）。开着时自拍和故事场景照片会再附一张从【用户称呼】眼睛看过去的第一人称视角图；关掉只发【角色名】自己的视角。状态存面板里，刷新后还在。 |
 | nsfwMode | boolean | NSFW 开关，默认关（false）。开着时不用【用户称呼】开口、不用引导，【角色名】自己主动变得非常露骨，主动发露骨亲昵的消息和自拍，主动找【用户称呼】的频率翻倍；且开着时所有回复（不只是主动联系）都要大尺度、非常露骨。 |
 | autoSync | boolean | 自动联动开关，默认开（true）。开着时【用户称呼】发新着装照片或状态变化，同一轮调用 syncCurrentLook 同步状态文字和此刻穿着参考图。 |
-| language | string（`"zh" \| "en"`） | 界面语言偏好（中英文切换扩展字段），默认 `"zh"`（跟随用户语言偏好）；作为七个面板的主偏好，切换后不改写用户数据内容。 |
+| language | string（`"zh" \| "en"`） | 界面语言偏好（中英文切换扩展字段），默认 `"zh"`（跟随用户语言偏好）；作为全部面板的主偏好，切换后不改写用户数据内容。 |
 | updatedAt | string（ISO 时间） | 角色记录最后更新时间 |
 
 ### 2.2 状态足迹（history，数组；导出时 13 条，界面最多显示 12 条）
@@ -105,32 +103,9 @@
 
 **参考图规则：只存当前服装的全身三视图——正面、侧面、背面；局部特写（如鞋子）不进参考图。**参考图按【按实际情况填写】逐张录入；旧规则遗留的非三视图图片仅供参考，不要照搬为三视图。
 
-### 2.5 轻量生活日程、未完话题与纪念日（陪伴扩展）
+### 2.5 陪伴闭环与你的档案（已拆出）
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| routine | array[{weekdayType, timeRange, activity, location, defaultMood?, outfitHint?}] | 轻量日程（`workday` / `weekend` / `all`），用于主动联系与日常状态保持生活节奏感 |
-| openThreads | array[{id, summary, followUpAfter?, expiresAt?, status, createdAt}] | **未完话题队列**（上限 **8 条**）；`status`: `open` / `followed_up` / `closed`；用于后续主动联系自然续接用户未完之事 |
-| specialDates | array[{id, title, date, repeatYearly, kind, note?}] | **纪念日与重要日程**（`date`: `YYYY-MM-DD` 或 `MM-DD`；`kind`: `anniversary` / `birthday` / `milestone` / `event`） |
-| weatherSnapshot | object 或 null | 轻量天气缓存 `{city, condition, tempC, updatedAt}`（缓存 **≥ 2 小时**，未过期不重新拉取） |
-| routineAutoSync | boolean | 按日程/天气自动同步“此刻状态”开关（默认 `true`；用户当轮明确改位置/穿着时写入 `statusOverrideUntil` 锁定，不被覆盖） |
-| statusOverrideUntil | string 或 null（ISO UTC） | 用户手动指定状态/穿着后的保护截止时间（默认至当日 `23:59` 当地时间），未到期前日程自动同步跳过 |
-| lastProactiveNote | string | 上一次主动联系的一句话摘要（用于防重复句式/场景） |
-| lastSpecialDateGreeted | string 或 null | 已送出纪念日问候的标记（如 `"2026-12-30:1"`，防同日刷屏） |
-
-### 2.6 你的档案与双向理解（userProfile，陪伴扩展）
-
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| nickname | string | 用户希望被怎么称呼（与 `callUser` 保持一致） |
-| timezone | string | 用户所在时区（默认同 `character.timezone`，异地时可独立设置） |
-| schedule | string | 作息与工作节奏（如工作日时段、通常入睡时间） |
-| dietAndPreferences | string | 饮食喜好与忌口 |
-| stressors | string | 常见压力来源或容易疲惫的场景 |
-| comfortStyle | string | 疲惫/低落时喜欢的被陪伴方式（被倾听 / 被逗笑 / 安静陪着 / 给实用建议） |
-| communicationStyle | string | 偏好的聊天风格与节奏（简短 / 细致 / 轻松幽默 / 温柔） |
-| boundaries | string | 不喜欢的行为或个人边界 |
-| updatedAt | string（ISO UTC） | 最后更新时间 |
+> 生活日程、未完话题、纪念日、天气缓存、`routineAutoSync`、`statusOverrideUntil`、`quietModeUntil`（安静陪着模式）及 `userProfile`（你的档案）已拆至 [companion-loop.md](companion-loop.md) 按需加载，避免基础角色面板读取膨胀。
 
 ## 3. 动作清单（2026-12-23 11:28 审计：22 个动作全部实测可用）
 
@@ -154,16 +129,12 @@
 | updateautosync | enabled | 自动联动开关。 |
 | synccurrentlook | 图片（$file）、replaceCurrentRefs（整套换新为 true、局部特写追加为 false） | 一次同步状态文字和此刻穿着参考图。自动联动开着时，【用户称呼】发新着装照片或状态变化，同一轮就要调它；不能只把照片存进相册/衣橱而不调它。整套新着装换掉旧参考，局部特写只进相册，不进参考图。 |
 | deferproactivecontact | 顺延时长（分钟） | 把本次主动联系整体顺延并写入 `deferUntil` 与更新 `nextProactiveAt`（刚聊完顺延约 15 分钟，【用户称呼】忙或要睡觉顺延约 60 分钟）。 |
-| requestproactivenow | 无 | “现在就主动找我一次”按钮：立即触发一次主动联系。每次点击必须生成**唯一 `taskId`**（禁止用固定/按分钟去重键吞掉用户点击），且**不受总开关、主动时段、静默期与 `nextProactiveAt` 限制**；失败或超时（90s）必须释放锁定并提示重试。**历史坑：2026-12-23 早上点过没反应（去重键吞点击、后台任务回复【用户称呼】看不到），09:29 和 09:48 两次修复后，11:28 审计确认可用（审计中真的发出了一条主动消息）。** |
+| requestproactivenow | 无 | “现在就主动找我一次”按钮：立即触发一次主动联系。每次点击生成**唯一 `taskId`**（禁用跨点击去重键），**不受总开关、主动时段、静默期与 `nextProactiveAt` 限制**；失败/超时（90s）必释放锁并提示重试。 |
 | proactivenowstatus | taskId（必填） | 查询一次“现在就主动找我”任务的状态（`pending` / `sent` / `failed`，含失败原因）；前端轮询 2–3s/次，超过 90s 提示超时并允许重试。 |
 | deliverproactivenow | （taskId / 任务标识） | 将主动消息**直接发送到当前主聊会话**（禁止只留在后台任务日志里），保留完整文字，语音开启且 `proactiveVoice=true` 时附音频。 |
 | recordproactivecontact | note（一句话，如“发语音说想【用户称呼】了”） | 投递成功后记录本次完成时间 `lastProactiveAt`，并按当前 `proactiveLevel` 与 `nsfwMode` **立即重算并持久化随机 `nextProactiveAt`**（同时清除已过期的 `deferUntil`）。 |
-| updatelanguage（i18n 扩展） | `language`（`"zh" \| "en"`） | 切换界面语言并持久化到角色记录，供七个面板读取同步。仅切换界面文案与日期格式，不修改任何角色数据。（注：不属于 2026-12-23 审计的 22 个既有动作） |
-| upsertthread（陪伴扩展） | `id?`, `summary`, `followUpAfter?`, `expiresAt?` | 新增/更新一条未完话题；超出 8 条时自动淘汰已过期或最早完成条目。 |
-| closethread（陪伴扩展） | `id`, `status` (`followed_up` / `closed`) | 标记话题已跟进或关闭，防止重复追问。 |
-| upsertspecialdate / deletespecialdate（陪伴扩展） | `id?`, `title`, `date`, `repeatYearly`, `kind`, `note?` | 维护纪念日与重要日程。 |
-| updateroutine（陪伴扩展） | `routine` array | 更新工作日/周末轻量日程。 |
-| updateuserprofile（陪伴扩展） | `userProfile` 局部字段（传 `""`/`null` 可清空单项） | 增量更新或清空用户档案字段，保障透明可控。 |
+| updatelanguage（i18n 扩展） | `language`（`"zh" \| "en"`） | 切换界面语言并持久化到角色记录，供全部面板读取同步。仅切换界面文案与日期格式，不修改任何角色数据。（注：不属于 2026-12-23 审计的 22 个既有动作） |
+| （陪伴闭环扩展动作） | 见 [companion-loop.md](companion-loop.md) §2 | `upsertthread`、`closethread`、`upsertspecialdate`/`deletespecialdate`、`updateroutine`、`updateuserprofile`、`setquietmode`（不属于 2026-12-23 的 22 个历史审计动作）。 |
 
 > 参数说明：上表参数名以资料中明确出现的为准（`enabled`、`replaceCurrentRefs`、`taskId`）；其余动作的精确参数名在资料里未逐一列出，**原文未记**，重建时按动作名和行为照常实现，参数名以新面板的实现为准，不要凭空编造一份假的精确 schema。
 
@@ -189,8 +160,8 @@
   - 点“改参数”展开编辑表单：姓名/性别/年龄 3 列、身高/生日 2 列、身份/性格/回复/关系/常服/外貌/喜好/雷区等输入框，性格数值改为滑杆行（标签＋滑杆＋数字＋✕ 删除），底部保存参数 48px 主按钮＋取消。
 - 关联记忆：默认收起，整行是 40px 的展开按钮，左侧竖条＋衬线标题“关联记忆”，右侧灰色小字“10 条 · 展开”；展开后每条为分类粉色胶囊标签＋正文＋右侧“编辑 / 删除”文字按钮（40px），底部有虚线边框全宽按钮“＋ 添加一条记忆”。
 - 状态足迹：默认收起，结构与关联记忆相同，右侧显示条数；展开后每条为左侧时间（约 5.5rem 宽、灰色小字）＋右侧“地点 · 当前 · 心情”正文，穿着变化时另起一行灰色小字“穿着：…”，最多显示 12 条、连续相同状态去重。
-- **生活节奏与纪念日**（陪伴扩展，默认收起）：与关联记忆/状态足迹同款 40px 展开行，展开后含三小块：① **今日日程**（工作日/周末轻量时段 + `日程自动同步` 小开关）；② **待续话题**（`openThreads`，显示状态与到期时间，支持一键标完成/删除）；③ **纪念日与日程**（显示倒计时天数，支持新增/编辑/删除）。顶部大卡在有**当日纪念日**或有效**缓存天气**时展示一枚极简小胶囊（如 `雨 · 14°C`），无数据自动隐藏。
-- **你的档案**（陪伴扩展，默认收起）：同款 40px 展开行，仅展示非空的轻量胶囊标签行（称呼、作息、饮食忌口、压力源、安慰方式、沟通风格、个人边界），右上“改档案”按钮就地编辑保存或清空单项，留空项不占位。
+- **控制总览微条**（顶部大卡底部）：一行极简只读状态徽章，聚合 **主动联系 / 日程同步 / 省额模式 / 云端备份 / 安静模式**（点击跳转或切换对应开关，含「今天好累 / 安静陪着」一键快捷态）。
+- **生活节奏与纪念日 / 你的档案**（默认收起）：UI 与文案见 [companion-loop.md](companion-loop.md) §5。
 - 手机端（390px 实测，无横向滚动）：整体单列、左右内边距 16px；顶部卡人像置顶全宽、时钟胶囊与“设定城市”并排，状态行标签列约 4.5rem、内容列自适应换行；主动找你档位 3 列、开关 2 列、时段下拉左右并排、嘱咐输入与按钮上下堆叠、主按钮全宽；基础参数编辑表单的 3 列/2 列网格在手机端仍保持多列（姓名/性别/年龄为 3 列），其余区块均为单列；卡片圆角 24px、顶部卡 28px，卡间距 16px。
 - 面板 logo：系统图标库里的通用头像图标（不是按【角色名】形象现画的）。
 
@@ -208,21 +179,7 @@
     2. 若当前时间不在允许时段内，跳过本轮（不报错，也不清空原设置）。
     3. 若 `deferUntil` 存在且尚未到期，或距 `lastUserMessageAt` 不足静默期（程度 1–60 约 45 分钟、61–80 约 25 分钟、81–100 约 10 分钟），顺延 `nextProactiveAt` 至到期时间后并退出；用户说过“在忙/开会/要睡觉/别打扰”优先于面板设置，调用 `deferproactivecontact` 顺延约 60 分钟。
     4. 若 `nextProactiveAt` 为空、无效或已过去超过 60 分钟（过期卡死），按当前规则自愈重算一次；若 `now >= nextProactiveAt`，则触发发送。
-    5. **生活节奏与主动陪伴闭环（仅确定要触发时读取，早退阶段禁止读取以省 Token）**：
-       - **感知与选材（防重复）**：按优先级 ① 当日纪念日/重要事件（核对 `lastSpecialDateGreeted` 防同日重复）→ ② 到期未完话题（`openThreads` 中 `status === "open"` 且已到 `followUpAfter`）→ ③ 当前工作日/周末 `routine` 时段 + 缓存 `weatherSnapshot`（**≥ 2 小时**，雨/冷/热自然联动室内场景或外搭提示）→ ④ 常规随机互动（四个子开关 + `proactiveNote`，可顺手轻提 `companion-notes.md` 中的“那年今日 / 上周今天”或未完成小心愿）。对比 `lastProactiveNote`，避免连续两次用相同开场或场景。
-       - **轻量状态联动**：若 `routineAutoSync=true` 且已过 `statusOverrideUntil`，按当前日程与天气同步 `updatestatus`（优先复用现有场景和衣橱套装，**不因例行日程反复生图或新建场景**）。
-       - **投递**：直发**当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3；`proactiveSelfie=true` 时偶尔附 1 张契合当前场景/穿着的自拍并自动收进相册）；如当天契合且用户允许，可选低频联动 `moments` 发一条动态（**每日最多 1 次**）。
-       - **状态回写**：投递成功后调 `recordproactivecontact(note)` 写入 `lastProactiveAt`、`lastProactiveNote`、重算随机 `nextProactiveAt` 并清除过期 `deferUntil`；若触达了未完话题则调 `closethread(id, "followed_up")`；若触达了纪念日则更新 `lastSpecialDateGreeted`。
-  - **用户回复后的闭环回流**：
-    - 更新 `lastUserMessageAt` 进入对应静默期，停止连发。
-    - 若用户回应了某个待续话题 → 调 `closethread(id, "closed")`（有后续新约定再增量建新条）。
-    - 若用户说“在忙/开会/要睡觉/别打扰” → 调 `deferproactivecontact(60)` 优先顺延。
-    - 若用户明确指定今日位置或穿着 → 写入 `statusOverrideUntil`（锁定至当日结束，确保日程自动同步不覆盖用户指令）。
-  - **未完话题提取护栏（省 Token）**：日常聊天仅当用户明确提到待跟进事项（会议/汇报/考试/出行/身体不适/约定）时才调用 `upsertthread`；保持精简（最多 8 条、一句话摘要），过期自动清理。
-  - **你的档案与双向理解规则（隐私 & 省 Token）**：
-    - 仅在用户主动透露长期有效的偏好/作息/忌口/安慰方式时增量调用 `updateuserprofile`，不存一次性琐事或敏感凭证（密码、证件号、财务信息等）。
-    - 用户当轮表达优先于历史档案；回应疲惫、焦虑或低落时优先按 `comfortStyle` 与 `communicationStyle` 调整语气。
-    - 主动联系早退阶段**禁止**读取 `userProfile`；仅在生成正文/安抚或异地判断作息时按需读取非空字段。用户可随时在面板查看、编辑或清空任意字段。
+    5. **生活节奏与主动陪伴闭环 / 「安静陪着」模式 / 用户回复回流**：完整执行步骤与防重复、状态联动、`userProfile` 隐私护栏见 [companion-loop.md](companion-loop.md) §3–§4（仅在确定触发发消息时按需读取，早退阶段禁止读取）。
   - **频率与随机间隔表**：
     - 程度 1–20：约 120–180 分钟/次；21–40：约 60–90 分钟/次；41–60：约 40–60 分钟/次；61–80：约 25–40 分钟/次；81–100（默认 100）：一小时约 3 次，随机间隔 **12–28 分钟**（非固定间隔，但保证次数）。
     - `nsfwMode=true` 时**频率翻倍**（随机间隔减半，如程度 100 变为 **6–14 分钟**，面板展示次数同步翻倍）；关闭时恢复正常间隔并立即重算 `nextProactiveAt`。
@@ -245,10 +202,9 @@
 | 状态行标签 | 位置 / 心情 / 当前 / 表情 / 穿着 / 参考 | Location / Mood / Activity / Expression / Outfit / Refs |
 | 主动找你 | 主动找你 / 主动联系：开 / 关 / 时段 / 发语音 / 发自拍 / 分享日常 / 亲昵撒娇 / 记下嘱咐 / 现在就主动找我一次 / 正在发送… / 已发送，回聊天看看 / 发送失败，点击重试 | Proactive Contact / On / Off / Active Hours / Voice / Selfie / Daily Share / Affection / Save Note / Ping Me Now / Sending… / Sent — check the chat / Failed — tap to retry |
 | 5 个档位 | 安安静静 / 轻轻惦记 / 经常想你 / 很想你 / 黏着【用户称呼】 | Quiet / Gentle / Often / Missing You / Clingy |
-| 扩展开关 | 一人称视角 / NSFW / 自动联动 / 日程自动同步 | First-Person View / NSFW / Auto-Sync / Auto-sync Routine |
+| 扩展开关 | 一人称视角 / NSFW / 自动联动 | First-Person View / NSFW / Auto-Sync |
 | 基础参数 | 基础参数 / 改参数 / 保存参数 / 声音 / 身高 / 性格 / 回复 / 关系 / 常服 / 外貌 / 喜好 / 雷区 / 性格数值 | Profile / Edit Profile / Save Profile / Voice / Height / Personality / Reply Style / Relationship / Default Outfit / Appearance / Likes / Dislikes / Traits |
-| 折叠区块 | 关联记忆 / 状态足迹 / 生活节奏与纪念日 / 今日日程 / 待续话题 / 纪念日与日程 / 你的档案 / 改档案 / 保存档案 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Routine & Dates / Today's Routine / Open Threads / Special Dates / Your Profile / Edit Profile / Save / Expand / Collapse / + Add Memory / Edit / Delete |
-| 你的档案字段 | 作息节奏 / 饮食忌口 / 压力来源 / 安慰方式 / 沟通风格 / 个人边界 | Schedule / Diet & Notes / Stressors / Comfort Style / Chat Style / Boundaries |
+| 折叠区块 | 关联记忆 / 状态足迹 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Expand / Collapse / + Add Memory / Edit / Delete |
 | 记忆分类 | 身份 / 声音 / 服装 / 衣橱 / 自拍 / 场景 / 时间 / 说话 / 雷区 / 喜好 | Identity / Voice / Outfit / Wardrobe / Selfie / Scene / Time / Style / Dislikes / Likes |
 
 - **备份**：面板数据每晚随整体备份导出（见备份面板提示词），导出动作只读，不改数据。
@@ -266,26 +222,7 @@
   5. `deferUntil` / 静默期是否一直未过期或单位写错（秒 vs 毫秒 / 分钟）。
   6. `requestproactivenow` 是否误用了静态去重键吞掉点击、`pending` 锁未在失败/超时释放，或 `deliverproactivenow` 把消息发进了不可见的后台任务上下文。
 - 状态足迹（history）没有写入动作，丢了恢复不了；备份 JSON 里只有快照。
-- 界面源代码导不出来（fullstack 面板，`artifact.export` 只支持静态页）；恢复界面靠平台保留的最近 10 个版本（2026-12-22 查到为 v5–v14，当前生效 v14），用 `artifact.restore` 找回界面代码；restore 只恢复代码和构建，不恢复数据。
+- 代码导不出，界面恢复走平台版本恢复（2026-12-22 查到为 v5–v14，当前生效 v14），数据按 JSON 导回（详见 `style-guide.md` §3）。
 - 图片字节不在 JSON 里：参考图只有 `./blobs/...` 引用或 assetKey，原文件在 workspace（`avatars/` 等）里，恢复时重新上传；人物图 `client/src/assets/【角色名拼音】.webp`、鞋子参考图 `client/src/assets/shoe-ref.jpg` 是内置资产，随源码回来。
 - 深色模式色值只在变量里定义，未实测渲染；Noto Serif SC 在隔离捕获中曾被拦截，截图为回退字体，不代表发布页字体缺失。
 - 基础参数下半部分、关联记忆与状态足迹的展开态、编辑态的实际渲染截图未逐一验证，以源码结构描述为准。
-
-## 7. 当前数据快照（示例占位说明）
-
-- 角色记录：见第 2.1 节字段表与导出 JSON（姓名、年龄、城市、身份定位、常服、外貌、性格数值按【按实际情况填写】）。
-- 此刻状态：位置、心情、当前、穿着按使用时的真实情况写，【按实际情况填写】。
-- 关联记忆：见第 2.3 节，【按实际情况填写】。
-- 状态足迹：见导出 JSON 的 history 数组，按新状态重新积累，不用照搬旧记录。
-- 穿着参考图：按第 2.4 节三视图规则，当前服装三视图为正面、侧面、背面（用使用者自己的当前服装照片）。
-- 主动找你：启用后程度【默认值：100，可改】、时段【默认值：8:00–23:00，可改】、四个开关全开、嘱咐为空；一人称视角开、NSFW 关（默认）、自动联动开。
-
-## 8. 直接复用指令
-
-> 按 SKILL.md 的流程和本面板说明直接建出“【角色名】的角色面板”（slug：`【角色名拼音】-de-jiao-se-mian-ban`）。按第 2 节建数据模型、按第 3 节实现全部 22 个动作、按第 4 节做 UI（柔和粉色系、控件高度 48/40/24 三档、手机端单列）、按第 5 节实现业务规则（主动找你频率、一人称视角、NSFW、自动联动、参考图三视图），并避开第 6 节列出的坑。
->
-> 必须照原样保留的数据：【角色名】的全部基础参数（姓名、年龄、性格、常服、外貌、喜好、雷区、性格数值）、关联记忆的分类与正文（声音记忆按声音面板写，见第 1 节）、主动找你的设置（程度【默认值：100，可改】、时段【默认值：8:00–23:00，可改】、四个开关全开）、参考图三视图规则。
->
-> 示例占位、可按需替换的数据：此刻状态（位置/心情/当前/穿着）按使用时的真实情况写；状态足迹按新状态重新积累，不用照搬旧记录；穿着参考图的三张全身照用使用者自己的当前服装照片。
->
-> 以下内容原文未记、不要凭空编造：除 `enabled`、`replaceCurrentRefs`、`taskId` 外各动作的精确参数名（按动作名和行为实现即可）；深色模式的实际渲染效果（只按变量值实现，不承诺效果）。

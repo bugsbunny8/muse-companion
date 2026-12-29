@@ -49,7 +49,3 @@
 | 标题与标签 | 日记与心愿 / 日记 / 心愿 / 回顾 / ＋ 写一条 / 那年今日 / 上周今天 | Journal & Wishlist / Journal / Wishlist / Reflections / + New Entry / On This Day / Last Week |
 | 心愿分类 | 全部 / 未完成 / 已完成 / 美食 / 电影 / 地点 / 拍照 / 其他 | All / To Do / Done / Food / Movie / Place / Photo / Other |
 | 操作与状态 | 置顶 / 编辑 / 删除 / 确认删除 / 正在加载… / 暂无记录 | Pin / Edit / Delete / Confirm Delete / Loading… / No entries yet |
-
-## 6. 直接复用指令
-
-> 按 SKILL.md 和本说明建出“【角色名】的日记与心愿”（slug：`【角色名拼音】-de-ri-ji`）。实现私密日记/晚安笺、小心愿清单、基于真实历史的“那年今日/上周今天”回看与非数值相处回顾；严格按 `characterId` 隔离，支持首屏 24 条下滑续载与 `中 / EN` 切换。

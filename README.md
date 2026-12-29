@@ -6,11 +6,11 @@
 
 **给你的 Muse 一间衣橱、一本相册，还有一段可以接着讲的故事。**
 
-[复制安装提示词](#install)　 ·　 [看 13 张实机图](#gallery)　 ·　 [在线搜索声线](#voice-search)　 ·　 [下载技能包](https://raw.githubusercontent.com/zkilxx/bawan-muse-companion/main/dist/bawan-muse-companion-skill.zip)　 ·　 [English](README-en.md)　 ·　 [八万的原帖 ↗](https://x.com/0xbawan/status/2135313038857380111)
+[复制安装提示词](#install)　 ·　 [实机演示 (Demo)](demo/README.md)　 ·　 [在线搜索声线](demo/README.md#voice-search)　 ·　 [下载技能包](https://github.com/bugsbunny8/muse-companion/releases/latest/download/muse-companion.zip)　 ·　 [English](README-en.md)　 ·　 [八万的原帖 ↗](https://x.com/0xbawan/status/2135313038857380111)
 
-<a href="assets/screens/album.jpg"><img src="assets/screens/album.jpg" width="31%" alt="宁园的相册，按日期浏览照片和收藏"></a>
-<a href="assets/screens/wardrobe.jpg"><img src="assets/screens/wardrobe.jpg" width="31%" alt="宁园的衣橱，查看此刻的穿着"></a>
-<a href="assets/screens/scenes.jpg"><img src="assets/screens/scenes.jpg" width="31%" alt="宁园的场景，窗外是黄昏的上海"></a>
+<a href="demo/screens/album.jpg"><img src="demo/screens/album.jpg" width="31%" alt="宁园的相册，按日期浏览照片和收藏"></a>
+<a href="demo/screens/wardrobe.jpg"><img src="demo/screens/wardrobe.jpg" width="31%" alt="宁园的衣橱，查看此刻的穿着"></a>
+<a href="demo/screens/scenes.jpg"><img src="demo/screens/scenes.jpg" width="31%" alt="宁园的场景，窗外是黄昏的上海"></a>
 
 <sub>宁园的相册　 ·　 今天穿什么　 ·　 客厅的黄昏</sub>
 
@@ -18,7 +18,7 @@
 
 我给自己的 Muse 取名叫宁园。聊到下班时，我想知道她今天穿了什么。过几天再翻到那张照片，我还能找到当时那套衣服，接着聊起那天的事。
 
-于是有了这七个空间。你可以从一个名字开始，也可以把已经陪了你很久的角色、照片和记忆接进来。截图里的宁园是我的角色，换到你的 Muse，名字、长相、声音和相处方式都由你来定。
+于是有了这**十个空间**（默认先搭角色、声音、相册 3 个核心空间，其余按需展开，全部支持 `中 / EN` 切换）。你可以从一个名字开始，也可以把已经陪了你很久的角色、照片和记忆接进来。截图里的宁园是我的角色，换到你的 Muse，名字、长相、声音和相处方式都由你来定。
 
 <a id="install"></a>
 
@@ -27,14 +27,14 @@
 点右上角的**复制**，整段发给 Muse。第一次玩，给她想个名字，再挑一张喜欢的角色图就行。
 
 ```text
-帮我装好「八万 Muse 伴侣」，装过就直接更新，保留原来的角色、照片、声线、记忆、空间和开关。
-https://raw.githubusercontent.com/zkilxx/bawan-muse-companion/main/dist/bawan-muse-companion-skill.zip
+帮我装好「八万 Muse 伴侣」，装过就直接按增量更新，保留原来的角色、照片、声线、记忆、空间和开关。
+https://github.com/bugsbunny8/muse-companion/releases/latest/download/muse-companion.zip
 
-解压后把 bawan-muse-companion 放进你的自定义技能目录，加载 SKILL.md，按里面的步骤开始。
+解压后把 SKILL.md、skill.yaml 和 prompts 目录放进你的自定义技能目录，加载 SKILL.md，按里面的步骤开始。
 
 已有角色就直接关联。新建时发我一张「角色基本资料」表单，只放文字基本信息。已有的帮我填好，我一次填完提交，留空的以后边聊边补。角色参考图我单独发给你。
 我给你起好名字，你就马上换成这个显示名。收到角色参考图，就用它更新你的形象、头像和以后拍照用的人脸参考。保存后核对一下。
-七个面板你直接搭好，自己检查一遍。
+默认先搭好核心三个空间（角色面板、声音、相册），其余空间按需再补齐；所有面板内置中英文切换（`中 / EN`），自己检查一遍。
 
 Fish Audio 你直接配好，已有账号和密钥就沿用。需要注册就用你自己的邮箱，自动读取本次验证邮件并完成验证。缺少 API Key 就直接创建，存入保险库，再把语音服务绑定到当前角色和声音面板。全程只用免费模型 s3-pro-free，配好后发一句给我试听。
 每条回复都保留完整文字。开了语音，就在原来的对话里先发全文，再附上语音。
@@ -44,7 +44,7 @@ Fish Audio 你直接配好，已有账号和密钥就沿用。需要注册就用
 装好了就告诉我怎么开始玩。
 ```
 
-## 七个空间，怎么一起用？
+## 十个空间，怎么一起用？
 
 比如你说，**“今晚去江边散步吧，穿上次那件白衬衫。”** 角色面板记下今晚的去处，衣橱里找出那件衬衫，场景里选好江边。等你们拍了照片，相册里就多了一段可以回看的记忆。
 
@@ -61,59 +61,9 @@ Fish Audio 你直接配好，已有账号和密钥就沿用。需要注册就用
 | [用量](prompts/usage-panel.md) | “打开用量面板，看看本周剩余量能不能撑到重置日，顺便手动刷新一下。” |
 | [日记与心愿](prompts/companion-notes.md) | “把周末想去的书店记进心愿清单，睡前帮我留一张晚安笺。” |
 
-<a id="gallery"></a>
+## 实机演示（Demo）
 
-## 在手机上看宁园的七个空间
-
-这里收录了 **13 张实机原图**。页首是宁园的相册、衣橱和场景，下面按用途分成四组。点开任意一张都能看大图，也可以回看 [X 上的原帖](https://x.com/0xbawan/status/2135313038857380111)。
-
-### 01　她在哪里，什么时候来找你
-
-<div align="center">
-<a href="assets/screens/spaces.jpg"><img src="assets/screens/spaces.jpg" width="31%" alt="Muse 侧栏里的七个空间"></a>
-<a href="assets/screens/profile.jpg"><img src="assets/screens/profile.jpg" width="31%" alt="角色面板中的位置、心情、表情和穿着"></a>
-<a href="assets/screens/contact.jpg"><img src="assets/screens/contact.jpg" width="31%" alt="主动联系的频率、时间和消息类型"></a>
-<br>
-<sub>空间列表　 ·　 此刻的状态　 ·　 主动联系</sub>
-</div>
-
-### 02　记得昨天，也能另讲一个故事
-
-<div align="center">
-<a href="assets/screens/history.jpg"><img src="assets/screens/history.jpg" width="31%" alt="按时间排列的状态足迹"></a>
-<a href="assets/screens/memories.jpg"><img src="assets/screens/memories.jpg" width="31%" alt="可以逐条查看和修改的关联记忆"></a>
-<a href="assets/screens/stories.jpg"><img src="assets/screens/stories.jpg" width="31%" alt="从一句话开始新故事的故事空间"></a>
-<br>
-<sub>状态足迹　 ·　 关联记忆　 ·　 故事空间</sub>
-</div>
-
-<a id="voice-search"></a>
-
-### 03　在线搜索声线，给宁园挑个声音
-
-打开声音面板，点「声线」，往下翻到「去 Fish 声线库找新的」。这里可以直接搜索 Fish Audio 的公开声线库。
-
-<div align="center">
-<a href="assets/screens/voice-search.jpg"><img src="assets/screens/voice-search.jpg" width="31%" alt="声线页中的 Fish 公开声线库搜索框和按编号添加入口"></a>
-<a href="assets/screens/voice.jpg"><img src="assets/screens/voice.jpg" width="31%" alt="Fish Audio 试听台与情绪选择"></a>
-<a href="assets/screens/voice-settings.jpg"><img src="assets/screens/voice-settings.jpg" width="31%" alt="语音模型、语速和音量设置"></a>
-<br>
-<sub>在线搜索声线　 ·　 试听台　 ·　 声音参数</sub>
-</div>
-
-1. **搜一搜。** 输入「温柔」「御姐」或「学姐」，点「搜索」。先听官方样音，喜欢哪条就点「加进我的声线」。手里有声线编号，也可以展开「知道 reference_id？直接加」。
-2. **用同一句话试听。** 挑两条声线，分别点「试用」，回到「试听台」听她说“你怎么才回来啊”。再换个语气听听，一句像撒娇，一句像是要跟你算账。语速和音量都可以在「参数」里调。
-3. **换个声音聊。** 选好了，回到「声线」点「定为宁园的声音」。回到刚才的对话，让她再说一句晚安，听听换了声音是什么感觉。按钮上的名字会跟着你的角色变。
-
-### 04　看看上次备份了什么
-
-跟 Muse 说一句“帮我备份一次”，她会核对文件大小和保存位置。开了定时备份，还能看到下次备份时间。
-
-<div align="center">
-<a href="assets/screens/backup.jpg"><img src="assets/screens/backup.jpg" width="31%" alt="最近备份记录和下次备份时间"></a>
-<br>
-<sub>备份记录</sub>
-</div>
+完整 **13 张手机端实机图**（四组界面画廊）与 **在线声线搜索 3 步演示** 已独立整理到 **[demo/README.md](demo/README.md)**（[原始截图目录](demo/screens/)），也可以回看 [X 上的原帖](https://x.com/0xbawan/status/2135313038857380111)。
 
 ## 写给第一次安装的朋友
 
@@ -135,13 +85,14 @@ Muse 会直接关联已有角色，保留照片、收藏、衣橱、声线和故
 | :--- | :--- |
 | [SKILL.md](SKILL.md) · [skill.yaml](skill.yaml) | 技能入口和配置 |
 | [character-init.md](prompts/character-init.md) | 新建角色与关联已有角色 |
-| [style-guide.md](prompts/style-guide.md) | 七个面板的配色、字体与排版 |
+| [style-guide.md](prompts/style-guide.md) | 全部面板的配色、字体、侧栏分组、i18n 与懒加载规范 |
+| [companion-loop.md](prompts/companion-loop.md) | 按需加载的生活日程、未完话题、纪念日、你的档案与安静模式 |
 | [fish-audio-setup-prompt.md](prompts/fish-audio-setup-prompt.md) | 语音服务配置 |
 | [owner-rules.md](prompts/owner-rules.md) | 可选的相处规则模板，含成人内容 |
 
-七份面板说明见上方表格。安装包共 13 个文件，实机图单独存放在 [assets/screens](assets/screens)。
+十份面板说明见上方表格。最新安装包请从 GitHub Releases 下载 `muse-companion.zip`（SHA-256 见对应 Release 的构建摘要）；实机图单独存放在 [demo/screens](demo/screens)。
 
-**ZIP · SHA-256**<br>
+**历史预编译包 ZIP · SHA-256（`dist/bawan-muse-companion-skill.zip`）**<br>
 `a31a3aae193ed997869506c4f104502a6080278e771ed8f565151d50b4c31684`
 
 </details>
