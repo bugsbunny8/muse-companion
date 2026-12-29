@@ -113,6 +113,10 @@
 | openThreads | array[{id, summary, followUpAfter?, expiresAt?, status, createdAt}] | **未完话题队列**（上限 **8 条**）；`status`: `open` / `followed_up` / `closed`；用于后续主动联系自然续接用户未完之事 |
 | specialDates | array[{id, title, date, repeatYearly, kind, note?}] | **纪念日与重要日程**（`date`: `YYYY-MM-DD` 或 `MM-DD`；`kind`: `anniversary` / `birthday` / `milestone` / `event`） |
 | weatherSnapshot | object 或 null | 轻量天气缓存 `{city, condition, tempC, updatedAt}`（缓存 **≥ 2 小时**，未过期不重新拉取） |
+| routineAutoSync | boolean | 按日程/天气自动同步“此刻状态”开关（默认 `true`；用户当轮明确改位置/穿着时写入 `statusOverrideUntil` 锁定，不被覆盖） |
+| statusOverrideUntil | string 或 null（ISO UTC） | 用户手动指定状态/穿着后的保护截止时间（默认至当日 `23:59` 当地时间），未到期前日程自动同步跳过 |
+| lastProactiveNote | string | 上一次主动联系的一句话摘要（用于防重复句式/场景） |
+| lastSpecialDateGreeted | string 或 null | 已送出纪念日问候的标记（如 `"2026-12-30:1"`，防同日刷屏） |
 
 ### 2.6 你的档案与双向理解（userProfile，陪伴扩展）
 
@@ -185,7 +189,7 @@
   - 点“改参数”展开编辑表单：姓名/性别/年龄 3 列、身高/生日 2 列、身份/性格/回复/关系/常服/外貌/喜好/雷区等输入框，性格数值改为滑杆行（标签＋滑杆＋数字＋✕ 删除），底部保存参数 48px 主按钮＋取消。
 - 关联记忆：默认收起，整行是 40px 的展开按钮，左侧竖条＋衬线标题“关联记忆”，右侧灰色小字“10 条 · 展开”；展开后每条为分类粉色胶囊标签＋正文＋右侧“编辑 / 删除”文字按钮（40px），底部有虚线边框全宽按钮“＋ 添加一条记忆”。
 - 状态足迹：默认收起，结构与关联记忆相同，右侧显示条数；展开后每条为左侧时间（约 5.5rem 宽、灰色小字）＋右侧“地点 · 当前 · 心情”正文，穿着变化时另起一行灰色小字“穿着：…”，最多显示 12 条、连续相同状态去重。
-- **生活节奏与纪念日**（陪伴扩展，默认收起）：与关联记忆/状态足迹同款 40px 展开行，展开后含三小块：① **今日日程**（工作日/周末轻量时段）；② **待续话题**（`openThreads`，显示状态与到期时间，支持一键标完成/删除）；③ **纪念日与日程**（显示倒计时天数，支持新增/编辑/删除）。顶部大卡在有**当日纪念日**或有效**缓存天气**时展示一枚极简小胶囊（如 `雨 · 14°C`），无数据自动隐藏。
+- **生活节奏与纪念日**（陪伴扩展，默认收起）：与关联记忆/状态足迹同款 40px 展开行，展开后含三小块：① **今日日程**（工作日/周末轻量时段 + `日程自动同步` 小开关）；② **待续话题**（`openThreads`，显示状态与到期时间，支持一键标完成/删除）；③ **纪念日与日程**（显示倒计时天数，支持新增/编辑/删除）。顶部大卡在有**当日纪念日**或有效**缓存天气**时展示一枚极简小胶囊（如 `雨 · 14°C`），无数据自动隐藏。
 - **你的档案**（陪伴扩展，默认收起）：同款 40px 展开行，仅展示非空的轻量胶囊标签行（称呼、作息、饮食忌口、压力源、安慰方式、沟通风格、个人边界），右上“改档案”按钮就地编辑保存或清空单项，留空项不占位。
 - 手机端（390px 实测，无横向滚动）：整体单列、左右内边距 16px；顶部卡人像置顶全宽、时钟胶囊与“设定城市”并排，状态行标签列约 4.5rem、内容列自适应换行；主动找你档位 3 列、开关 2 列、时段下拉左右并排、嘱咐输入与按钮上下堆叠、主按钮全宽；基础参数编辑表单的 3 列/2 列网格在手机端仍保持多列（姓名/性别/年龄为 3 列），其余区块均为单列；卡片圆角 24px、顶部卡 28px，卡间距 16px。
 - 面板 logo：系统图标库里的通用头像图标（不是按【角色名】形象现画的）。
@@ -204,12 +208,16 @@
     2. 若当前时间不在允许时段内，跳过本轮（不报错，也不清空原设置）。
     3. 若 `deferUntil` 存在且尚未到期，或距 `lastUserMessageAt` 不足静默期（程度 1–60 约 45 分钟、61–80 约 25 分钟、81–100 约 10 分钟），顺延 `nextProactiveAt` 至到期时间后并退出；用户说过“在忙/开会/要睡觉/别打扰”优先于面板设置，调用 `deferproactivecontact` 顺延约 60 分钟。
     4. 若 `nextProactiveAt` 为空、无效或已过去超过 60 分钟（过期卡死），按当前规则自愈重算一次；若 `now >= nextProactiveAt`，则触发发送。
-    5. **按优先级选取内容（仅在确定要发消息时读取，早退阶段禁止读取以省 Token）**：
-       - **① 当日纪念日 / 重要事件**：匹配 `character.timezone` 今日的 `specialDates` → 优先送上专属问候（当天仅主动提一次，避免刷屏）。
-       - **② 到期的未完话题**：取 `openThreads` 中 `status === "open"` 且已到 `followUpAfter`（未过期）的一条 → 自然续接上文（如“汇报结束了吗？感觉怎么样？”），发出后调 `closethread(id, "followed_up")`。
-       - **③ 当前日程 + 天气**：按工作日/周末匹配当前 `routine` 时段及缓存 `weatherSnapshot`（**缓存 ≥ 2 小时**，未过期不重新拉取）→ 带出真实当下感（如雨天提醒带伞、自然切到室内场景，周末放缓节奏）。
-       - **④ 常规随机互动**：沿用四个子开关（`proactiveVoice` / `proactiveSelfie` / `proactiveDailyShare` / `proactiveAffection`）和 `proactiveNote`。
-       - 消息**直接发进当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3）。投递成功后立即调用 `recordproactivecontact` 写入 `lastProactiveAt` 和新 `nextProactiveAt`。
+    5. **生活节奏与主动陪伴闭环（仅确定要触发时读取，早退阶段禁止读取以省 Token）**：
+       - **感知与选材（防重复）**：按优先级 ① 当日纪念日/重要事件（核对 `lastSpecialDateGreeted` 防同日重复）→ ② 到期未完话题（`openThreads` 中 `status === "open"` 且已到 `followUpAfter`）→ ③ 当前工作日/周末 `routine` 时段 + 缓存 `weatherSnapshot`（**≥ 2 小时**，雨/冷/热自然联动室内场景或外搭提示）→ ④ 常规随机互动（四个子开关 + `proactiveNote`）。对比 `lastProactiveNote`，避免连续两次用相同开场或场景。
+       - **轻量状态联动**：若 `routineAutoSync=true` 且已过 `statusOverrideUntil`，按当前日程与天气同步 `updatestatus`（优先复用现有场景和衣橱套装，**不因例行日程反复生图或新建场景**）。
+       - **投递**：直发**当前主聊会话**，保留完整文字（启用语音且 `proactiveVoice=true` 时附 MP3；`proactiveSelfie=true` 时偶尔附 1 张契合当前场景/穿着的自拍并自动收进相册）；如当天契合且用户允许，可选低频联动 `moments` 发一条动态（**每日最多 1 次**）。
+       - **状态回写**：投递成功后调 `recordproactivecontact(note)` 写入 `lastProactiveAt`、`lastProactiveNote`、重算随机 `nextProactiveAt` 并清除过期 `deferUntil`；若触达了未完话题则调 `closethread(id, "followed_up")`；若触达了纪念日则更新 `lastSpecialDateGreeted`。
+  - **用户回复后的闭环回流**：
+    - 更新 `lastUserMessageAt` 进入对应静默期，停止连发。
+    - 若用户回应了某个待续话题 → 调 `closethread(id, "closed")`（有后续新约定再增量建新条）。
+    - 若用户说“在忙/开会/要睡觉/别打扰” → 调 `deferproactivecontact(60)` 优先顺延。
+    - 若用户明确指定今日位置或穿着 → 写入 `statusOverrideUntil`（锁定至当日结束，确保日程自动同步不覆盖用户指令）。
   - **未完话题提取护栏（省 Token）**：日常聊天仅当用户明确提到待跟进事项（会议/汇报/考试/出行/身体不适/约定）时才调用 `upsertthread`；保持精简（最多 8 条、一句话摘要），过期自动清理。
   - **你的档案与双向理解规则（隐私 & 省 Token）**：
     - 仅在用户主动透露长期有效的偏好/作息/忌口/安慰方式时增量调用 `updateuserprofile`，不存一次性琐事或敏感凭证（密码、证件号、财务信息等）。
@@ -237,7 +245,7 @@
 | 状态行标签 | 位置 / 心情 / 当前 / 表情 / 穿着 / 参考 | Location / Mood / Activity / Expression / Outfit / Refs |
 | 主动找你 | 主动找你 / 主动联系：开 / 关 / 时段 / 发语音 / 发自拍 / 分享日常 / 亲昵撒娇 / 记下嘱咐 / 现在就主动找我一次 / 正在发送… / 已发送，回聊天看看 / 发送失败，点击重试 | Proactive Contact / On / Off / Active Hours / Voice / Selfie / Daily Share / Affection / Save Note / Ping Me Now / Sending… / Sent — check the chat / Failed — tap to retry |
 | 5 个档位 | 安安静静 / 轻轻惦记 / 经常想你 / 很想你 / 黏着【用户称呼】 | Quiet / Gentle / Often / Missing You / Clingy |
-| 扩展开关 | 一人称视角 / NSFW / 自动联动 | First-Person View / NSFW / Auto-Sync |
+| 扩展开关 | 一人称视角 / NSFW / 自动联动 / 日程自动同步 | First-Person View / NSFW / Auto-Sync / Auto-sync Routine |
 | 基础参数 | 基础参数 / 改参数 / 保存参数 / 声音 / 身高 / 性格 / 回复 / 关系 / 常服 / 外貌 / 喜好 / 雷区 / 性格数值 | Profile / Edit Profile / Save Profile / Voice / Height / Personality / Reply Style / Relationship / Default Outfit / Appearance / Likes / Dislikes / Traits |
 | 折叠区块 | 关联记忆 / 状态足迹 / 生活节奏与纪念日 / 今日日程 / 待续话题 / 纪念日与日程 / 你的档案 / 改档案 / 保存档案 / 展开 / 收起 / ＋ 添加一条记忆 / 编辑 / 删除 | Memories / Status History / Routine & Dates / Today's Routine / Open Threads / Special Dates / Your Profile / Edit Profile / Save / Expand / Collapse / + Add Memory / Edit / Delete |
 | 你的档案字段 | 作息节奏 / 饮食忌口 / 压力来源 / 安慰方式 / 沟通风格 / 个人边界 | Schedule / Diet & Notes / Stressors / Comfort Style / Chat Style / Boundaries |
